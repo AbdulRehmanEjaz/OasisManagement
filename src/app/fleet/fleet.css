@@ -189,6 +189,16 @@
   color: #8a5a00;
 }
 
+.fleet-badge-active {
+  background: #e3f4ea;
+  color: #155d3d;
+}
+
+.fleet-badge-nonactive {
+  background: #f1f2f0;
+  color: #5c6b60;
+}
+
 .fleet-table-wrap {
   width: 100%;
   overflow-x: auto;

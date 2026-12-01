@@ -31,6 +31,9 @@ type FormState = {
   model: string;
   plate_number: string;
   fuel_type: string;
+  gear: "" | "Manual" | "Automatic";
+  drive_option: "" | "2 Wheels Drive" | "4 Wheels Drive";
+  status: "Active" | "Non-Active";
   owner: string;
   monthly_rent_type: "N/A" | "amount";
   monthly_rent: string;
@@ -75,6 +78,9 @@ const EMPTY_FORM: FormState = {
   model: "",
   plate_number: "",
   fuel_type: "N/A",
+  gear: "",
+  drive_option: "",
+  status: "Active",
   owner: "",
   monthly_rent_type: "N/A",
   monthly_rent: "",
@@ -105,6 +111,13 @@ function toFormState(v?: FleetVehicle): FormState {
     model: v.model || "",
     plate_number: v.plate_number || "",
     fuel_type: v.fuel_type || "N/A",
+    gear:
+      v.gear === "Manual" || v.gear === "Automatic" ? v.gear : "",
+    drive_option:
+      v.drive_option === "2 Wheels Drive" || v.drive_option === "4 Wheels Drive"
+        ? v.drive_option
+        : "",
+    status: v.status === "Non-Active" ? "Non-Active" : "Active",
     owner: v.owner || "",
     monthly_rent_type: v.monthly_rent_type === "amount" ? "amount" : "N/A",
     monthly_rent:
@@ -197,6 +210,7 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
   const [search, setSearch] = useState("");
   const [fuelFilter, setFuelFilter] = useState("");
   const [rentFilter, setRentFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState<number | "all">(15);
   const [editing, setEditing] = useState<FleetVehicle | "new" | null>(null);
@@ -267,12 +281,16 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
       if (rentFilter === "rented" && v.monthly_rent_type !== "amount")
         return false;
       if (rentFilter === "na" && v.monthly_rent_type !== "N/A") return false;
+      if (statusFilter && (v.status || "Active") !== statusFilter) return false;
       if (!q) return true;
       const hay = [
         v.vehicle_name,
         v.model,
         v.plate_number,
         v.fuel_type,
+        v.gear,
+        v.drive_option,
+        v.status,
         v.owner,
         v.driver_name,
         v.driver_id_no,
@@ -286,7 +304,7 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
         .toLowerCase();
       return hay.includes(q);
     });
-  }, [vehicles, search, fuelFilter, rentFilter]);
+  }, [vehicles, search, fuelFilter, rentFilter, statusFilter]);
 
   const stats = useMemo(() => {
     let rentedCount = 0;
@@ -475,6 +493,7 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
     setBusy(true);
     setFormError("");
     try {
+      const isNonActive = form.status === "Non-Active";
       const payload = {
         action: editing === "new" ? "create" : "update",
         id: editing && editing !== "new" ? editing.id : undefined,
@@ -483,6 +502,9 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
           model: form.model,
           plate_number: form.plate_number,
           fuel_type: form.fuel_type || "N/A",
+          gear: form.gear,
+          drive_option: form.drive_option,
+          status: form.status,
           owner: form.owner,
           monthly_rent_type: form.monthly_rent_type,
           monthly_rent:
@@ -491,13 +513,15 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
               : form.monthly_rent === ""
                 ? null
                 : Number(form.monthly_rent),
-          driver_name: form.driver_name,
-          driver_id_no: form.driver_id_no,
+          driver_name: isNonActive ? "" : form.driver_name,
+          driver_id_no: isNonActive ? "" : form.driver_id_no,
           project_number: form.project_number,
           project_location: form.project_location,
-          fuel_card_no: form.fuel_card_no,
-          fuel_card_limit: parseOptionalLimit(form.fuel_card_limit),
-          phone_number: form.phone_number,
+          fuel_card_no: isNonActive ? "" : form.fuel_card_no,
+          fuel_card_limit: isNonActive
+            ? null
+            : parseOptionalLimit(form.fuel_card_limit),
+          phone_number: isNonActive ? "" : form.phone_number,
           notes: form.notes,
         },
       };
@@ -773,6 +797,18 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
                   <option value="na">N/A</option>
                 </select>
                 <select
+                  aria-label="Filter by vehicle status"
+                  value={statusFilter}
+                  onChange={(e) => {
+                    setStatusFilter(e.target.value);
+                    setPage(0);
+                  }}
+                >
+                  <option value="">All status</option>
+                  <option value="Active">Active</option>
+                  <option value="Non-Active">Non-Active</option>
+                </select>
+                <select
                   aria-label="Rows per page"
                   value={String(pageSize)}
                   onChange={(e) => {
@@ -786,13 +822,14 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
                   <option value="50">Show 50</option>
                   <option value="all">Show All</option>
                 </select>
-                {(search || fuelFilter || rentFilter) && (
+                {(search || fuelFilter || rentFilter || statusFilter) && (
                   <button
                     type="button"
                     onClick={() => {
                       setSearch("");
                       setFuelFilter("");
                       setRentFilter("");
+                      setStatusFilter("");
                       setPage(0);
                     }}
                   >
@@ -837,6 +874,9 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
                     <th className="col-fit">Model</th>
                     <th className="col-fit">Plate No. (AR)</th>
                     <th className="col-fit">Fuel</th>
+                    <th className="col-fit">Gear</th>
+                    <th className="col-fit">Drive Option</th>
+                    <th className="col-fit">Status</th>
                     <th className="col-fit">Owner</th>
                     <th>Driver Name</th>
                     <th className="col-fit">Driver ID</th>
@@ -872,6 +912,19 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
                       <td className="col-fit">
                         <span className={fuelBadgeClass(v.fuel_type)}>
                           {v.fuel_type || "N/A"}
+                        </span>
+                      </td>
+                      <td className="col-fit">{v.gear || "—"}</td>
+                      <td className="col-fit">{v.drive_option || "—"}</td>
+                      <td className="col-fit">
+                        <span
+                          className={
+                            (v.status || "Active") === "Non-Active"
+                              ? "fleet-badge fleet-badge-nonactive"
+                              : "fleet-badge fleet-badge-active"
+                          }
+                        >
+                          {v.status || "Active"}
                         </span>
                       </td>
                       <td className="col-fit">{v.owner || "—"}</td>
@@ -1291,6 +1344,68 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
                 </select>
               </label>
               <label>
+                Gear
+                <select
+                  value={form.gear}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      gear: e.target.value as "" | "Manual" | "Automatic",
+                    })
+                  }
+                >
+                  <option value="">Select…</option>
+                  <option value="Manual">Manual</option>
+                  <option value="Automatic">Automatic</option>
+                </select>
+              </label>
+              <label>
+                Drive Option
+                <select
+                  value={form.drive_option}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      drive_option: e.target.value as
+                        | ""
+                        | "2 Wheels Drive"
+                        | "4 Wheels Drive",
+                    })
+                  }
+                >
+                  <option value="">Select…</option>
+                  <option value="2 Wheels Drive">2 Wheels Drive</option>
+                  <option value="4 Wheels Drive">4 Wheels Drive</option>
+                </select>
+              </label>
+              <label>
+                Status
+                <select
+                  value={form.status}
+                  onChange={(e) => {
+                    const nextStatus = e.target.value as
+                      | "Active"
+                      | "Non-Active";
+                    setForm({
+                      ...form,
+                      status: nextStatus,
+                      ...(nextStatus === "Non-Active"
+                        ? {
+                            driver_name: "",
+                            driver_id_no: "",
+                            fuel_card_no: "",
+                            fuel_card_limit: "",
+                            phone_number: "",
+                          }
+                        : {}),
+                    });
+                  }}
+                >
+                  <option value="Active">Active (Driver Assigned)</option>
+                  <option value="Non-Active">Non-Active (No Driver)</option>
+                </select>
+              </label>
+              <label>
                 Owner
                 <input
                   value={form.owner}
@@ -1331,26 +1446,30 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
                   />
                 </label>
               )}
-              <label>
-                Driver&apos;s Name
-                <input
-                  value={form.driver_name}
-                  onChange={(e) =>
-                    setForm({ ...form, driver_name: e.target.value })
-                  }
-                  placeholder="Full name"
-                />
-              </label>
-              <label>
-                Driver&apos;s ID No
-                <input
-                  value={form.driver_id_no}
-                  onChange={(e) =>
-                    setForm({ ...form, driver_id_no: e.target.value })
-                  }
-                  placeholder="Iqama / National ID"
-                />
-              </label>
+              {form.status === "Active" && (
+                <>
+                  <label>
+                    Driver&apos;s Name
+                    <input
+                      value={form.driver_name}
+                      onChange={(e) =>
+                        setForm({ ...form, driver_name: e.target.value })
+                      }
+                      placeholder="Full name"
+                    />
+                  </label>
+                  <label>
+                    Driver&apos;s ID No
+                    <input
+                      value={form.driver_id_no}
+                      onChange={(e) =>
+                        setForm({ ...form, driver_id_no: e.target.value })
+                      }
+                      placeholder="Iqama / National ID"
+                    />
+                  </label>
+                </>
+              )}
               <label>
                 Project Number
                 <input
@@ -1371,39 +1490,43 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
                   placeholder="e.g. AlUla Oasis"
                 />
               </label>
-              <label>
-                Fuel Card No
-                <input
-                  value={form.fuel_card_no}
-                  onChange={(e) =>
-                    setForm({ ...form, fuel_card_no: e.target.value })
-                  }
-                  placeholder="Card number"
-                />
-              </label>
-              <label>
-                Card Limit (SAR)
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  value={form.fuel_card_limit}
-                  onChange={(e) =>
-                    setForm({ ...form, fuel_card_limit: e.target.value })
-                  }
-                  placeholder="e.g. 1500 or N/A"
-                />
-              </label>
-              <label>
-                Phone Number
-                <input
-                  type="tel"
-                  value={form.phone_number}
-                  onChange={(e) =>
-                    setForm({ ...form, phone_number: e.target.value })
-                  }
-                  placeholder="e.g. 05XXXXXXXX"
-                />
-              </label>
+              {form.status === "Active" && (
+                <>
+                  <label>
+                    Fuel Card No
+                    <input
+                      value={form.fuel_card_no}
+                      onChange={(e) =>
+                        setForm({ ...form, fuel_card_no: e.target.value })
+                      }
+                      placeholder="Card number"
+                    />
+                  </label>
+                  <label>
+                    Card Limit (SAR)
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      value={form.fuel_card_limit}
+                      onChange={(e) =>
+                        setForm({ ...form, fuel_card_limit: e.target.value })
+                      }
+                      placeholder="e.g. 1500 or N/A"
+                    />
+                  </label>
+                  <label>
+                    Phone Number
+                    <input
+                      type="tel"
+                      value={form.phone_number}
+                      onChange={(e) =>
+                        setForm({ ...form, phone_number: e.target.value })
+                      }
+                      placeholder="e.g. 05XXXXXXXX"
+                    />
+                  </label>
+                </>
+              )}
             </div>
             <label>
               Notes
@@ -1592,6 +1715,9 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
             <strong dir="auto">{detail.plate_number}</strong>
             {detail.model && <span>{detail.model}</span>}
             <span>{detail.fuel_type || "N/A"}</span>
+            {detail.gear && <span>{detail.gear}</span>}
+            {detail.drive_option && <span>{detail.drive_option}</span>}
+            <span>{detail.status || "Active"}</span>
           </div>
           <dl className="kpi-detail-grid">
             <div>
@@ -1609,6 +1735,18 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
             <div>
               <dt>Fuel Type</dt>
               <dd>{detail.fuel_type || "N/A"}</dd>
+            </div>
+            <div>
+              <dt>Gear</dt>
+              <dd>{detail.gear || "—"}</dd>
+            </div>
+            <div>
+              <dt>Drive Option</dt>
+              <dd>{detail.drive_option || "—"}</dd>
+            </div>
+            <div>
+              <dt>Status</dt>
+              <dd>{detail.status || "Active"}</dd>
             </div>
             <div>
               <dt>Owner</dt>

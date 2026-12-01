@@ -7,6 +7,9 @@ export const FLEET_HEADERS = [
   "Model Year",
   "Plate No. (AR)",
   "Fuel type",
+  "Gear",
+  "Drive Option",
+  "Status",
   "Owner",
   "Driver Name",
   "Driver ID",
@@ -24,6 +27,9 @@ export const FLEET_COLUMN_KEYS = [
   "model",
   "plate_number",
   "fuel_type",
+  "gear",
+  "drive_option",
+  "status",
   "owner",
   "driver_name",
   "driver_id_no",
@@ -95,6 +101,9 @@ const HEADER_ALIASES: Record<FleetColumnKey, string[]> = {
     "plate",
   ],
   fuel_type: ["fuel type", "fuel type dropdown diesel petrol", "fuel"],
+  gear: ["gear", "transmission", "gear type"],
+  drive_option: ["drive option", "drive", "drive type", "drivetrain", "wheel drive"],
+  status: ["status", "vehicle status"],
   owner: ["owner"],
   driver_name: ["driver name", "drivers name", "driver"],
   driver_id_no: ["driver id", "driver id no", "drivers id no", "id no"],
@@ -164,6 +173,44 @@ function normalizeFuelType(raw: string): string {
     return "Petrol";
   }
   throw new Error(`Fuel type must be Diesel, Petrol, or N/A (got "${v}").`);
+}
+
+function normalizeGear(raw: string): "" | "Manual" | "Automatic" {
+  const v = raw.trim();
+  if (!v || /^(n\/?a|-|—|none)$/i.test(v)) return "";
+  const lower = v.toLowerCase();
+  if (lower === "manual" || lower === "m/t" || lower === "mt") return "Manual";
+  if (lower === "automatic" || lower === "auto" || lower === "a/t" || lower === "at") {
+    return "Automatic";
+  }
+  throw new Error(`Gear must be Manual or Automatic (got "${v}").`);
+}
+
+function normalizeDriveOption(raw: string): "" | "2 Wheels Drive" | "4 Wheels Drive" {
+  const v = raw.trim();
+  if (!v || /^(n\/?a|-|—|none)$/i.test(v)) return "";
+  const lower = v.toLowerCase();
+  if (lower === "2 wheels drive" || lower === "2wd" || lower === "2x4" || lower === "4x2") {
+    return "2 Wheels Drive";
+  }
+  if (lower === "4 wheels drive" || lower === "4wd" || lower === "4x4" || lower === "awd") {
+    return "4 Wheels Drive";
+  }
+  throw new Error(`Drive Option must be 2 Wheels Drive or 4 Wheels Drive (got "${v}").`);
+}
+
+function normalizeStatus(raw: string, driverName: string): "Active" | "Non-Active" {
+  const v = raw.trim();
+  if (!v || /^(n\/?a|-|—)$/i.test(v)) {
+    const hasDriver = Boolean(driverName && !/^(-|—|n\/?a|none)$/i.test(driverName));
+    return hasDriver ? "Active" : "Non-Active";
+  }
+  const lower = v.toLowerCase();
+  if (lower === "active") return "Active";
+  if (lower === "non-active" || lower === "non active" || lower === "inactive") {
+    return "Non-Active";
+  }
+  throw new Error(`Status must be Active or Non-Active (got "${v}").`);
 }
 
 export function parseFleetWorkbook(bytes: Uint8Array): FleetImportRow[] {
@@ -268,10 +315,14 @@ export function parseFleetWorkbook(bytes: Uint8Array): FleetImportRow[] {
       if (!plate_number) throw new Error("Plate No. (AR) is required.");
 
       const fuel_type = normalizeFuelType(get("fuel_type"));
-      const fuel_card_limit = parseOptionalNumber(
-        get("fuel_card_limit"),
-        "Card Limit",
-      );
+      const gear = normalizeGear(get("gear"));
+      const drive_option = normalizeDriveOption(get("drive_option"));
+      const driver_name_raw = get("driver_name").slice(0, 120);
+      const status = normalizeStatus(get("status"), driver_name_raw);
+      const isNonActive = status === "Non-Active";
+      const fuel_card_limit = isNonActive
+        ? null
+        : parseOptionalNumber(get("fuel_card_limit"), "Card Limit");
       const rentAmount = parseOptionalNumber(
         get("monthly_rent"),
         "Monthly Rent",
@@ -284,16 +335,19 @@ export function parseFleetWorkbook(bytes: Uint8Array): FleetImportRow[] {
           model: get("model").slice(0, 100),
           plate_number: plate_number.slice(0, 60),
           fuel_type,
+          gear,
+          drive_option,
+          status,
           owner: get("owner").slice(0, 120),
           monthly_rent_type: rentAmount === null ? "N/A" : "amount",
           monthly_rent: rentAmount,
-          driver_name: get("driver_name").slice(0, 120),
-          driver_id_no: get("driver_id_no").slice(0, 60),
+          driver_name: isNonActive ? "" : driver_name_raw,
+          driver_id_no: isNonActive ? "" : get("driver_id_no").slice(0, 60),
           project_number: get("project_number").slice(0, 60),
           project_location: get("project_location").slice(0, 160),
-          fuel_card_no: get("fuel_card_no").slice(0, 60),
+          fuel_card_no: isNonActive ? "" : get("fuel_card_no").slice(0, 60),
           fuel_card_limit,
-          phone_number: get("phone_number").slice(0, 40),
+          phone_number: isNonActive ? "" : get("phone_number").slice(0, 40),
           notes: get("notes").slice(0, 2000),
         },
       });
@@ -355,7 +409,7 @@ export function fleetImportTemplate(): Uint8Array {
 
   const makeSheet = (rows: unknown[][], isDataSheet = false) => {
     const colWidths = isDataSheet
-      ? [22, 14, 20, 14, 20, 22, 18, 16, 22, 18, 16, 18, 16, 28]
+      ? [22, 14, 20, 14, 14, 18, 14, 20, 22, 18, 16, 22, 18, 16, 18, 16, 28]
       : [100];
     const colsXml = colWidths
       .map(
@@ -377,7 +431,7 @@ export function fleetImportTemplate(): Uint8Array {
       .join("");
 
     const extra = isDataSheet
-      ? `<autoFilter ref="A1:N1"/><dataValidations count="1"><dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="D2:D500"><formula1>"Diesel,Petrol,N/A"</formula1></dataValidation></dataValidations>`
+      ? `<autoFilter ref="A1:Q1"/><dataValidations count="4"><dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="D2:D500"><formula1>"Diesel,Petrol,N/A"</formula1></dataValidation><dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="E2:E500"><formula1>"Manual,Automatic"</formula1></dataValidation><dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="F2:F500"><formula1>"2 Wheels Drive,4 Wheels Drive"</formula1></dataValidation><dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="G2:G500"><formula1>"Active,Non-Active"</formula1></dataValidation></dataValidations>`
       : "";
 
     return `<worksheet xmlns="${MAIN_NS}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" state="frozen"/></sheetView></sheetViews><cols>${colsXml}</cols><sheetData>${rowsXml}</sheetData>${extra}</worksheet>`;
@@ -408,7 +462,7 @@ export function fleetImportTemplate(): Uint8Array {
 }
 
 export function exportFleetWorkbook(vehicles: FleetVehicle[]): Uint8Array {
-  const colWidths = [24, 14, 20, 12, 20, 24, 18, 16, 22, 20, 15, 18, 15, 30];
+  const colWidths = [24, 14, 20, 12, 14, 18, 14, 20, 24, 18, 16, 22, 20, 15, 18, 15, 30];
   const colsXml = colWidths
     .map(
       (w, i) =>
@@ -421,6 +475,9 @@ export function exportFleetWorkbook(vehicles: FleetVehicle[]): Uint8Array {
     v.model || "",
     v.plate_number || "",
     v.fuel_type || "N/A",
+    v.gear || "",
+    v.drive_option || "",
+    v.status || "Active",
     v.owner || "",
     v.driver_name || "",
     v.driver_id_no || "",
@@ -453,7 +510,7 @@ export function exportFleetWorkbook(vehicles: FleetVehicle[]): Uint8Array {
     )
     .join("");
 
-  const sheet1 = `<worksheet xmlns="${MAIN_NS}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" state="frozen"/></sheetView></sheetViews><cols>${colsXml}</cols><sheetData>${rowsXml}</sheetData><autoFilter ref="A1:N${Math.max(1, allRows.length)}"/></worksheet>`;
+  const sheet1 = `<worksheet xmlns="${MAIN_NS}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" state="frozen"/></sheetView></sheetViews><cols>${colsXml}</cols><sheetData>${rowsXml}</sheetData><autoFilter ref="A1:Q${Math.max(1, allRows.length)}"/></worksheet>`;
 
   const files: Record<string, string> = {
     "[Content_Types].xml": `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`,

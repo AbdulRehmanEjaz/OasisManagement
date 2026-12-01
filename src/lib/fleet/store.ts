@@ -15,6 +15,9 @@ export type FleetVehicle = {
   model: string;
   plate_number: string;
   fuel_type: string;
+  gear: string;
+  drive_option: string;
+  status: "Active" | "Non-Active";
   owner: string;
   monthly_rent_type: "N/A" | "amount";
   monthly_rent: number | null;
@@ -71,6 +74,9 @@ async function ensureFleetSchema(db: D1Database) {
       model TEXT NOT NULL DEFAULT '',
       plate_number TEXT NOT NULL,
       fuel_type TEXT NOT NULL DEFAULT '',
+      gear TEXT NOT NULL DEFAULT '',
+      drive_option TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'Active' CHECK(status IN ('Active','Non-Active')),
       owner TEXT NOT NULL DEFAULT '',
       monthly_rent_type TEXT NOT NULL DEFAULT 'N/A' CHECK(monthly_rent_type IN ('amount','N/A')),
       monthly_rent REAL,
@@ -104,6 +110,34 @@ async function ensureFleetSchema(db: D1Database) {
       `CREATE INDEX IF NOT EXISTS fleet_fuel_cards_active ON fleet_fuel_cards(deleted_at, created_at ASC)`,
     ),
   ]);
+  const cols = await db
+    .prepare("PRAGMA table_info(fleet_vehicles)")
+    .all<{ name: string }>();
+  const colNames = new Set(cols.results.map((c) => c.name));
+  if (!colNames.has("gear")) {
+    await db
+      .prepare("ALTER TABLE fleet_vehicles ADD COLUMN gear TEXT NOT NULL DEFAULT ''")
+      .run();
+  }
+  if (!colNames.has("drive_option")) {
+    await db
+      .prepare(
+        "ALTER TABLE fleet_vehicles ADD COLUMN drive_option TEXT NOT NULL DEFAULT ''",
+      )
+      .run();
+  }
+  if (!colNames.has("status")) {
+    await db
+      .prepare(
+        "ALTER TABLE fleet_vehicles ADD COLUMN status TEXT NOT NULL DEFAULT 'Active'",
+      )
+      .run();
+    await db
+      .prepare(
+        `UPDATE fleet_vehicles SET status = CASE WHEN trim(driver_name) = '' OR trim(driver_name) = '-' THEN 'Non-Active' ELSE 'Active' END`,
+      )
+      .run();
+  }
   fleetSchemaReady = true;
 }
 
@@ -132,6 +166,9 @@ export const vehicleInputSchema = z
     model: z.string().trim().max(100).default(""),
     plate_number: z.string().trim().min(1, "Plate number is required.").max(60),
     fuel_type: z.string().trim().max(60).default(""),
+    gear: z.enum(["", "Manual", "Automatic"]).default(""),
+    drive_option: z.enum(["", "2 Wheels Drive", "4 Wheels Drive"]).default(""),
+    status: z.enum(["Active", "Non-Active"]).default("Active"),
     owner: z.string().trim().max(120).default(""),
     monthly_rent_type: z.enum(["N/A", "amount"]).default("N/A"),
     monthly_rent: optionalNumber.default(null),
@@ -153,10 +190,18 @@ export const vehicleInputSchema = z
       });
     }
   })
-  .transform((data) => ({
-    ...data,
-    monthly_rent: data.monthly_rent_type === "N/A" ? null : data.monthly_rent,
-  }));
+  .transform((data) => {
+    const isNonActive = data.status === "Non-Active";
+    return {
+      ...data,
+      monthly_rent: data.monthly_rent_type === "N/A" ? null : data.monthly_rent,
+      driver_name: isNonActive ? "" : data.driver_name,
+      driver_id_no: isNonActive ? "" : data.driver_id_no,
+      fuel_card_no: isNonActive ? "" : data.fuel_card_no,
+      fuel_card_limit: isNonActive ? null : data.fuel_card_limit,
+      phone_number: isNonActive ? "" : data.phone_number,
+    };
+  });
 
 export type VehicleInput = z.infer<typeof vehicleInputSchema>;
 
@@ -214,7 +259,7 @@ export async function requireFleet(admin = false) {
 export async function listVehicles(db: D1Database): Promise<FleetVehicle[]> {
   const res = await db
     .prepare(
-      `SELECT id,vehicle_name,model,plate_number,fuel_type,owner,monthly_rent_type,monthly_rent,driver_name,driver_id_no,project_number,project_location,fuel_card_no,fuel_card_limit,phone_number,notes,created_at,updated_at
+      `SELECT id,vehicle_name,model,plate_number,fuel_type,gear,drive_option,status,owner,monthly_rent_type,monthly_rent,driver_name,driver_id_no,project_number,project_location,fuel_card_no,fuel_card_limit,phone_number,notes,created_at,updated_at
        FROM fleet_vehicles
        WHERE deleted_at IS NULL
        ORDER BY created_at ASC, rowid ASC`,
@@ -420,10 +465,10 @@ export async function createVehicle(
   await db
     .prepare(
       `INSERT INTO fleet_vehicles(
-        id,vehicle_name,model,plate_number,fuel_type,owner,monthly_rent_type,monthly_rent,
+        id,vehicle_name,model,plate_number,fuel_type,gear,drive_option,status,owner,monthly_rent_type,monthly_rent,
         driver_name,driver_id_no,project_number,project_location,fuel_card_no,fuel_card_limit,
         phone_number,notes,created_at,updated_at
-      ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     )
     .bind(
       id,
@@ -431,6 +476,9 @@ export async function createVehicle(
       input.model,
       input.plate_number,
       input.fuel_type,
+      input.gear,
+      input.drive_option,
+      input.status,
       input.owner,
       input.monthly_rent_type,
       input.monthly_rent,
@@ -459,7 +507,7 @@ export async function updateVehicle(
   const res = await db
     .prepare(
       `UPDATE fleet_vehicles SET
-        vehicle_name=?,model=?,plate_number=?,fuel_type=?,owner=?,monthly_rent_type=?,monthly_rent=?,
+        vehicle_name=?,model=?,plate_number=?,fuel_type=?,gear=?,drive_option=?,status=?,owner=?,monthly_rent_type=?,monthly_rent=?,
         driver_name=?,driver_id_no=?,project_number=?,project_location=?,fuel_card_no=?,fuel_card_limit=?,
         phone_number=?,notes=?,updated_at=?
        WHERE id=? AND deleted_at IS NULL`,
@@ -469,6 +517,9 @@ export async function updateVehicle(
       input.model,
       input.plate_number,
       input.fuel_type,
+      input.gear,
+      input.drive_option,
+      input.status,
       input.owner,
       input.monthly_rent_type,
       input.monthly_rent,
@@ -487,7 +538,7 @@ export async function updateVehicle(
   if (!res.meta.changes) throw new HttpError("Vehicle not found.", 404);
   const row = await db
     .prepare(
-      `SELECT id,vehicle_name,model,plate_number,fuel_type,owner,monthly_rent_type,monthly_rent,driver_name,driver_id_no,project_number,project_location,fuel_card_no,fuel_card_limit,phone_number,notes,created_at,updated_at
+      `SELECT id,vehicle_name,model,plate_number,fuel_type,gear,drive_option,status,owner,monthly_rent_type,monthly_rent,driver_name,driver_id_no,project_number,project_location,fuel_card_no,fuel_card_limit,phone_number,notes,created_at,updated_at
        FROM fleet_vehicles WHERE id=?`,
     )
     .bind(id)
