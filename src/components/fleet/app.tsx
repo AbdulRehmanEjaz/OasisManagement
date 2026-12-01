@@ -307,19 +307,18 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
   }, [vehicles, search, fuelFilter, rentFilter, statusFilter]);
 
   const stats = useMemo(() => {
-    let rentedCount = 0;
+    let advaconCount = 0;
+    let rocksCount = 0;
     let totalRent = 0;
-    let totalFuelLimit = 0;
     for (const v of vehicles) {
+      const owner = (v.owner || "").trim().toLowerCase();
+      if (owner.includes("advacon")) advaconCount += 1;
+      if (owner.includes("rocks")) rocksCount += 1;
       if (v.monthly_rent_type === "amount" && v.monthly_rent !== null) {
-        rentedCount += 1;
         totalRent += Number(v.monthly_rent) || 0;
       }
-      if (v.fuel_card_limit !== null && v.fuel_card_limit !== undefined) {
-        totalFuelLimit += Number(v.fuel_card_limit) || 0;
-      }
     }
-    return { total: vehicles.length, rentedCount, totalRent, totalFuelLimit };
+    return { total: vehicles.length, advaconCount, rocksCount, totalRent };
   }, [vehicles]);
 
   const duplicates = useMemo(() => {
@@ -707,33 +706,32 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
           <section className="fleet-kpi-grid" aria-label="Fleet summary">
             <article className="fleet-kpi-card">
               <div className="fleet-kpi-label">
-                <Car size={15} /> Total Vehicles
+                <Car size={15} /> Total Fleet
               </div>
               <div className="fleet-kpi-value">{formatNumber(stats.total)}</div>
             </article>
             <article className="fleet-kpi-card">
               <div className="fleet-kpi-label">
-                <Wallet size={15} /> Rented Vehicles
+                <Car size={15} /> ADVACON Cars
               </div>
               <div className="fleet-kpi-value">
-                {formatNumber(stats.rentedCount)}
+                {formatNumber(stats.advaconCount)}
               </div>
             </article>
             <article className="fleet-kpi-card">
               <div className="fleet-kpi-label">
-                <Fuel size={15} /> Total Monthly Rent
+                <Car size={15} /> ROCKS Cars
+              </div>
+              <div className="fleet-kpi-value">
+                {formatNumber(stats.rocksCount)}
+              </div>
+            </article>
+            <article className="fleet-kpi-card">
+              <div className="fleet-kpi-label">
+                <Wallet size={15} /> Total Monthly Rent
               </div>
               <div className="fleet-kpi-value">
                 {formatNumber(stats.totalRent)}
-                <span className="fleet-kpi-unit">SAR</span>
-              </div>
-            </article>
-            <article className="fleet-kpi-card">
-              <div className="fleet-kpi-label">
-                <CreditCard size={15} /> Total Fuel Card Limit
-              </div>
-              <div className="fleet-kpi-value">
-                {formatNumber(stats.totalFuelLimit)}
                 <span className="fleet-kpi-unit">SAR</span>
               </div>
             </article>
