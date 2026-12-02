@@ -502,6 +502,25 @@ export async function updateVehicle(
   id: string,
   input: VehicleInput,
 ): Promise<FleetVehicle> {
+  const existing = await db
+    .prepare(
+      `SELECT id,vehicle_name,plate_number,status,fuel_card_no,fuel_card_limit
+       FROM fleet_vehicles WHERE id=? AND deleted_at IS NULL`,
+    )
+    .bind(id)
+    .first<
+      Pick<
+        FleetVehicle,
+        | "id"
+        | "vehicle_name"
+        | "plate_number"
+        | "status"
+        | "fuel_card_no"
+        | "fuel_card_limit"
+      >
+    >();
+  if (!existing) throw new HttpError("Vehicle not found.", 404);
+
   await checkVehicleDuplicates(db, input, id);
   const now = new Date().toISOString();
   const res = await db
@@ -536,6 +555,35 @@ export async function updateVehicle(
     )
     .run();
   if (!res.meta.changes) throw new HttpError("Vehicle not found.", 404);
+
+  const prevCardNorm = normUnique(existing.fuel_card_no);
+  if (input.status === "Non-Active" && prevCardNorm) {
+    const existingCards = await listFuelCards(db);
+    const alreadyInCards = existingCards.some(
+      (c) => normUnique(c.card_no) === prevCardNorm,
+    );
+    if (!alreadyInCards) {
+      const cardId = crypto.randomUUID();
+      const cardNote = `Inactive / Inventory (from ${existing.vehicle_name}${existing.plate_number ? ` — ${existing.plate_number}` : ""})`;
+      await db
+        .prepare(
+          `INSERT INTO fleet_fuel_cards(id,card_no,card_limit,assigned_to,assigned_id_no,notes,created_at,updated_at)
+           VALUES(?,?,?,?,?,?,?,?)`,
+        )
+        .bind(
+          cardId,
+          existing.fuel_card_no.trim(),
+          existing.fuel_card_limit,
+          "Inventory",
+          "",
+          cardNote,
+          now,
+          now,
+        )
+        .run();
+    }
+  }
+
   const row = await db
     .prepare(
       `SELECT id,vehicle_name,model,plate_number,fuel_type,gear,drive_option,status,owner,monthly_rent_type,monthly_rent,driver_name,driver_id_no,project_number,project_location,fuel_card_no,fuel_card_limit,phone_number,notes,created_at,updated_at

@@ -531,11 +531,20 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Failed to save vehicle.");
+      const movedFuelCard =
+        editing &&
+        editing !== "new" &&
+        isNonActive &&
+        normDup(editing.fuel_card_no)
+          ? editing.fuel_card_no.trim()
+          : "";
       setEditing(null);
       setSaved(
         editing === "new"
           ? "Vehicle record added."
-          : "Vehicle record updated.",
+          : movedFuelCard
+            ? `Vehicle set to Non-Active. Fuel card "${movedFuelCard}" saved in Fuel Cards (Inactive / Inventory).`
+            : "Vehicle record updated.",
       );
       await load();
     } catch (err) {
@@ -1526,6 +1535,15 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
                 </>
               )}
             </div>
+            {editing !== "new" &&
+              form.status === "Non-Active" &&
+              normDup(editing.fuel_card_no) && (
+                <p className="notice" role="status" style={{ marginTop: "12px" }}>
+                  Fuel card <strong>{editing.fuel_card_no.trim()}</strong> will
+                  not be deleted — it will be saved in the Fuel Cards tab as
+                  Inactive / Inventory.
+                </p>
+              )}
             <label>
               Notes
               <textarea
