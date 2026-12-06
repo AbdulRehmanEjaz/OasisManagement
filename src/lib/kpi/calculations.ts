@@ -36,7 +36,7 @@ export function aggregateDailyReports(reports:DailyKpiReport[]){
  return {operations,totals,daynaM3,truckM3,wasteCollectionM3:daynaM3+truckM3};
 }
 export function calculateKpiPercentages(totals:Totals):Totals {return Object.fromEntries(Object.entries(PROJECT.targets).map(([key,target])=>[key,amount(totals[key as KpiKey])/target*100])) as Totals;}
-export function calculateMainKpis(kpis:Totals){return {water:kpis.irrigation,icm:(kpis.pruning+kpis.treeBase)/2,waste:kpis.waste};}
+export function calculateMainKpis(kpis:Totals){return {water:kpis.irrigation,icm:(Math.min(100,kpis.pruning)+Math.min(100,kpis.treeBase))/2,waste:kpis.waste};}
 export function calculateOverallCompletion(main:ReturnType<typeof calculateMainKpis>){return (main.water+main.icm+main.waste)/3;}
 export function calculateRemainingWork(totals:Totals):Totals{return Object.fromEntries(Object.entries(PROJECT.targets).map(([key,target])=>[key,Math.max(0,target-amount(totals[key as KpiKey]))])) as Totals;}
 export function calculateDashboard(reports:DailyKpiReport[],filter:ReportingFilter,today=saudiDate()){
