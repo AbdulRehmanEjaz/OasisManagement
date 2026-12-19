@@ -303,7 +303,6 @@ async function checkVehicleDuplicates(
 ) {
   const plate = normUnique(input.plate_number);
   const card = normUnique(input.fuel_card_no);
-  const driverId = normUnique(input.driver_id_no);
 
   const vehicles = await listVehicles(db);
   for (let i = 0; i < vehicles.length; i++) {
@@ -319,12 +318,6 @@ async function checkVehicleDuplicates(
     if (card && normUnique(v.fuel_card_no) === card) {
       throw new HttpError(
         `Duplicate Fuel Card No. "${input.fuel_card_no}" — already assigned in ${ref}.`,
-        409,
-      );
-    }
-    if (driverId && normUnique(v.driver_id_no) === driverId) {
-      throw new HttpError(
-        `Duplicate Driver ID "${input.driver_id_no}" — already assigned in ${ref}.`,
         409,
       );
     }
@@ -350,7 +343,6 @@ async function checkFuelCardDuplicates(
   excludeId?: string,
 ) {
   const card = normUnique(input.card_no);
-  const idNo = normUnique(input.assigned_id_no);
 
   if (card) {
     const vehicles = await listVehicles(db);
@@ -372,12 +364,6 @@ async function checkFuelCardDuplicates(
     if (card && normUnique(c.card_no) === card) {
       throw new HttpError(
         `Duplicate Fuel Card No. "${input.card_no}" — already exists in Fuel Cards tab (${c.assigned_to}).`,
-        409,
-      );
-    }
-    if (idNo && normUnique(c.assigned_id_no) === idNo) {
-      throw new HttpError(
-        `Duplicate Driver ID "${input.assigned_id_no}" — already assigned to card "${c.card_no}" in Fuel Cards tab (${c.assigned_to}).`,
         409,
       );
     }
@@ -407,13 +393,19 @@ async function findDriverVehicle(
   const vehicles = await listVehicles(db);
   if (targetId) {
     const byId = vehicles.find(
-      (v) => v.status === "Active" && normUnique(v.driver_id_no) === targetId,
+      (v) =>
+        v.status === "Active" &&
+        normUnique(v.driver_id_no) === targetId &&
+        !normUnique(v.fuel_card_no),
     );
     if (byId) return byId;
   }
   if (targetName) {
     const byName = vehicles.find(
-      (v) => v.status === "Active" && normUnique(v.driver_name) === targetName,
+      (v) =>
+        v.status === "Active" &&
+        normUnique(v.driver_name) === targetName &&
+        !normUnique(v.fuel_card_no),
     );
     if (byName) return byName;
   }

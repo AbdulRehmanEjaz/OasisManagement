@@ -190,6 +190,16 @@ function normDup(val: string | null | undefined) {
   return s.toLowerCase();
 }
 
+function ordinalTag(n: number) {
+  const mod100 = n % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `(${n}th)`;
+  const mod10 = n % 10;
+  if (mod10 === 1) return `(${n}st)`;
+  if (mod10 === 2) return `(${n}nd)`;
+  if (mod10 === 3) return `(${n}rd)`;
+  return `(${n}th)`;
+}
+
 function fuelBadgeClass(fuel: string) {
   const f = (fuel || "").toLowerCase();
   if (f === "diesel") return "fleet-badge fleet-badge-diesel";
@@ -393,18 +403,43 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
     if (!targetId && !targetName) return null;
     if (targetId) {
       const byId = vehicles.find(
-        (v) => v.status === "Active" && normDup(v.driver_id_no) === targetId,
+        (v) =>
+          v.status === "Active" &&
+          normDup(v.driver_id_no) === targetId &&
+          !normDup(v.fuel_card_no),
       );
       if (byId) return byId;
     }
     if (targetName) {
       const byName = vehicles.find(
-        (v) => v.status === "Active" && normDup(v.driver_name) === targetName,
+        (v) =>
+          v.status === "Active" &&
+          normDup(v.driver_name) === targetName &&
+          !normDup(v.fuel_card_no),
       );
       if (byName) return byName;
     }
     return null;
   }, [vehicles, cardForm]);
+
+  const vehicleOrdinal = useMemo(() => {
+    const groups = new Map<string, string[]>();
+    for (const v of vehicles) {
+      if (v.status !== "Active") continue;
+      const key = normDup(v.driver_id_no) || normDup(v.driver_name);
+      if (!key) continue;
+      const list = groups.get(key) || [];
+      list.push(v.id);
+      groups.set(key, list);
+    }
+    const map = new Map<string, string>();
+    for (const ids of groups.values()) {
+      if (ids.length > 1) {
+        ids.forEach((id, idx) => map.set(id, ordinalTag(idx + 1)));
+      }
+    }
+    return map;
+  }, [vehicles]);
 
   // Unified fuel cards list (assigned via vehicles + standalone/inventory cards)
   const allFuelCards = useMemo<UnifiedFuelCard[]>(() => {
@@ -447,6 +482,25 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
     }
     return list;
   }, [vehicles, standaloneCards]);
+
+  const cardOrdinal = useMemo(() => {
+    const groups = new Map<string, string[]>();
+    for (const c of allFuelCards) {
+      if (c.status !== "Assigned") continue;
+      const key = normDup(c.assigned_id_no) || normDup(c.assigned_to);
+      if (!key) continue;
+      const list = groups.get(key) || [];
+      list.push(c.key);
+      groups.set(key, list);
+    }
+    const map = new Map<string, string>();
+    for (const keys of groups.values()) {
+      if (keys.length > 1) {
+        keys.forEach((k, idx) => map.set(k, ordinalTag(idx + 1)));
+      }
+    }
+    return map;
+  }, [allFuelCards]);
 
   const cardStats = useMemo(() => {
     let assigned = 0;
@@ -954,7 +1008,12 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
                         {currentPage * effectivePageSize + idx + 1}
                       </td>
                       <td>
-                        <strong>{v.vehicle_name}</strong>
+                        <strong>
+                          {vehicleOrdinal.get(v.id)
+                            ? `${vehicleOrdinal.get(v.id)} `
+                            : ""}
+                          {v.vehicle_name}
+                        </strong>
                       </td>
                       <td className="col-fit">{v.model || "—"}</td>
                       <td className="col-fit" dir="auto">
@@ -986,15 +1045,7 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
                       </td>
                       <td className="col-fit">{v.owner || "—"}</td>
                       <td>{v.driver_name || "—"}</td>
-                      <td className="col-fit">
-                        {duplicates.driverId(v.driver_id_no) ? (
-                          <span className="fleet-badge fleet-badge-dup" title="Duplicate Driver ID">
-                            {v.driver_id_no}
-                          </span>
-                        ) : (
-                          v.driver_id_no || "—"
-                        )}
-                      </td>
+                      <td className="col-fit">{v.driver_id_no || "—"}</td>
                       <td className="col-fit">{v.project_number || "—"}</td>
                       <td>{v.project_location || "—"}</td>
                       <td className="col-fit">
@@ -1238,24 +1289,30 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
                       <td className="col-fit">
                         {duplicates.card(c.card_no) ? (
                           <span className="fleet-badge fleet-badge-dup" title="Duplicate Fuel Card No.">
+                            {cardOrdinal.get(c.key)
+                              ? `${cardOrdinal.get(c.key)} `
+                              : ""}
                             {c.card_no}
                           </span>
                         ) : (
-                          <strong>{c.card_no}</strong>
+                          <strong>
+                            {cardOrdinal.get(c.key)
+                              ? `${cardOrdinal.get(c.key)} `
+                              : ""}
+                            {c.card_no}
+                          </strong>
                         )}
                       </td>
                       <td className="col-fit">{formatLimit(c.card_limit)}</td>
                       <td>{c.assigned_to}</td>
-                      <td className="col-fit">
-                        {duplicates.driverId(c.assigned_id_no) ? (
-                          <span className="fleet-badge fleet-badge-dup" title="Duplicate Driver ID">
-                            {c.assigned_id_no}
-                          </span>
-                        ) : (
-                          c.assigned_id_no || "—"
-                        )}
+                      <td className="col-fit">{c.assigned_id_no || "—"}</td>
+                      <td>
+                        {c.source === "vehicle" &&
+                        vehicleOrdinal.get(c.key.slice(2))
+                          ? `${vehicleOrdinal.get(c.key.slice(2))} `
+                          : ""}
+                        {c.vehicle_name || "—"}
                       </td>
-                      <td>{c.vehicle_name || "—"}</td>
                       <td className="col-fit" dir="auto">
                         {duplicates.plate(c.plate_number) ? (
                           <span className="fleet-badge fleet-badge-dup" title="Duplicate Plate No.">
