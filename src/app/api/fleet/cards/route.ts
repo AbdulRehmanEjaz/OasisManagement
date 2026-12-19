@@ -31,16 +31,23 @@ export async function POST(req: NextRequest) {
 
     if (action === "create") {
       const data = fuelCardInputSchema.parse(body.card);
-      const card = await createFuelCard(db, data);
-      return json({ ok: true, card }, 201);
+      const result = await createFuelCard(db, data);
+      return json(
+        { ok: true, card: result.card, attachedVehicle: result.attachedVehicle },
+        201,
+      );
     }
 
     const id = z.uuid("Invalid fuel card ID.").parse(body.id);
 
     if (action === "update") {
       const data = fuelCardInputSchema.parse(body.card);
-      const card = await updateFuelCard(db, id, data);
-      return json({ ok: true, card });
+      const result = await updateFuelCard(db, id, data);
+      return json({
+        ok: true,
+        card: result.card,
+        attachedVehicle: result.attachedVehicle,
+      });
     }
 
     await deleteFuelCard(db, id);

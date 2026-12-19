@@ -384,13 +384,105 @@ async function checkFuelCardDuplicates(
   }
 }
 
+export type FuelCardSaveResult = {
+  card: FleetFuelCard | null;
+  attachedVehicle: FleetVehicle | null;
+};
+
+function isCardUnassigned(val: string | null | undefined) {
+  const s = (val || "").trim().toLowerCase();
+  return !s || s === "inventory" || s === "not assigned";
+}
+
+async function findDriverVehicle(
+  db: D1Database,
+  assignedTo: string,
+  assignedIdNo: string,
+): Promise<FleetVehicle | null> {
+  if (isCardUnassigned(assignedTo)) return null;
+  const targetId = normUnique(assignedIdNo);
+  const targetName = normUnique(assignedTo);
+  if (!targetId && !targetName) return null;
+
+  const vehicles = await listVehicles(db);
+  if (targetId) {
+    const byId = vehicles.find(
+      (v) => v.status === "Active" && normUnique(v.driver_id_no) === targetId,
+    );
+    if (byId) return byId;
+  }
+  if (targetName) {
+    const byName = vehicles.find(
+      (v) => v.status === "Active" && normUnique(v.driver_name) === targetName,
+    );
+    if (byName) return byName;
+  }
+  return null;
+}
+
+async function attachCardToVehicle(
+  db: D1Database,
+  vehicle: FleetVehicle,
+  input: FuelCardInput,
+  now: string,
+  removeStandaloneId?: string,
+): Promise<FleetVehicle> {
+  const existingCardNorm = normUnique(vehicle.fuel_card_no);
+  if (existingCardNorm && existingCardNorm !== normUnique(input.card_no)) {
+    throw new HttpError(
+      `Driver "${vehicle.driver_name || input.assigned_to}"'s vehicle (${vehicle.vehicle_name} — ${vehicle.plate_number}) already has fuel card "${vehicle.fuel_card_no}".`,
+      409,
+    );
+  }
+  await db
+    .prepare(
+      `UPDATE fleet_vehicles SET fuel_card_no=?, fuel_card_limit=?, updated_at=?
+       WHERE id=? AND deleted_at IS NULL`,
+    )
+    .bind(input.card_no, input.card_limit, now, vehicle.id)
+    .run();
+  if (removeStandaloneId) {
+    await db
+      .prepare(
+        "UPDATE fleet_fuel_cards SET deleted_at=?, updated_at=? WHERE id=? AND deleted_at IS NULL",
+      )
+      .bind(now, now, removeStandaloneId)
+      .run();
+  }
+  const updated = await db
+    .prepare(
+      `SELECT id,vehicle_name,model,plate_number,fuel_type,gear,drive_option,status,owner,monthly_rent_type,monthly_rent,driver_name,driver_id_no,project_number,project_location,fuel_card_no,fuel_card_limit,phone_number,notes,created_at,updated_at
+       FROM fleet_vehicles WHERE id=?`,
+    )
+    .bind(vehicle.id)
+    .first<FleetVehicle>();
+  if (!updated) throw new HttpError("Vehicle not found.", 404);
+  return updated;
+}
+
 export async function createFuelCard(
   db: D1Database,
   input: FuelCardInput,
-): Promise<FleetFuelCard> {
+): Promise<FuelCardSaveResult> {
   await checkFuelCardDuplicates(db, input);
-  const id = crypto.randomUUID();
   const now = new Date().toISOString();
+
+  const driverVehicle = await findDriverVehicle(
+    db,
+    input.assigned_to,
+    input.assigned_id_no,
+  );
+  if (driverVehicle) {
+    const attachedVehicle = await attachCardToVehicle(
+      db,
+      driverVehicle,
+      input,
+      now,
+    );
+    return { card: null, attachedVehicle };
+  }
+
+  const id = crypto.randomUUID();
   await db
     .prepare(
       `INSERT INTO fleet_fuel_cards(id,card_no,card_limit,assigned_to,assigned_id_no,notes,created_at,updated_at)
@@ -407,16 +499,42 @@ export async function createFuelCard(
       now,
     )
     .run();
-  return { id, ...input, created_at: now, updated_at: now };
+  return {
+    card: { id, ...input, created_at: now, updated_at: now },
+    attachedVehicle: null,
+  };
 }
 
 export async function updateFuelCard(
   db: D1Database,
   id: string,
   input: FuelCardInput,
-): Promise<FleetFuelCard> {
+): Promise<FuelCardSaveResult> {
   await checkFuelCardDuplicates(db, input, id);
   const now = new Date().toISOString();
+
+  const existing = await db
+    .prepare("SELECT id FROM fleet_fuel_cards WHERE id=? AND deleted_at IS NULL")
+    .bind(id)
+    .first<{ id: string }>();
+  if (!existing) throw new HttpError("Fuel card not found.", 404);
+
+  const driverVehicle = await findDriverVehicle(
+    db,
+    input.assigned_to,
+    input.assigned_id_no,
+  );
+  if (driverVehicle) {
+    const attachedVehicle = await attachCardToVehicle(
+      db,
+      driverVehicle,
+      input,
+      now,
+      id,
+    );
+    return { card: null, attachedVehicle };
+  }
+
   const res = await db
     .prepare(
       `UPDATE fleet_fuel_cards SET card_no=?,card_limit=?,assigned_to=?,assigned_id_no=?,notes=?,updated_at=?
@@ -441,7 +559,7 @@ export async function updateFuelCard(
     .bind(id)
     .first<FleetFuelCard>();
   if (!row) throw new HttpError("Fuel card not found.", 404);
-  return row;
+  return { card: row, attachedVehicle: null };
 }
 
 export async function deleteFuelCard(db: D1Database, id: string) {

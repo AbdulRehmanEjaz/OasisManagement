@@ -349,16 +349,62 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
   }, [vehicles, standaloneCards]);
 
   const driverDirectory = useMemo(() => {
-    const map = new Map<string, string>();
+    const map = new Map<
+      string,
+      {
+        name: string;
+        idNo: string;
+        vehicleName: string;
+        plateNumber: string;
+        projectNumber: string;
+        projectLocation: string;
+        existingCardNo: string;
+      }
+    >();
     for (const v of vehicles) {
+      if (v.status !== "Active") continue;
       const name = (v.driver_name || "").trim();
       if (!name || name === "-") continue;
-      if (!map.has(name)) map.set(name, (v.driver_id_no || "").trim());
+      if (!map.has(name)) {
+        map.set(name, {
+          name,
+          idNo: (v.driver_id_no || "").trim(),
+          vehicleName: (v.vehicle_name || "").trim(),
+          plateNumber: (v.plate_number || "").trim(),
+          projectNumber: (v.project_number || "").trim(),
+          projectLocation: (v.project_location || "").trim(),
+          existingCardNo: normDup(v.fuel_card_no) ? v.fuel_card_no.trim() : "",
+        });
+      }
     }
-    return Array.from(map.entries())
-      .map(([name, idNo]) => ({ name, idNo }))
-      .sort((a, b) => a.name.localeCompare(b.name));
+    return Array.from(map.values()).sort((a, b) =>
+      a.name.localeCompare(b.name),
+    );
   }, [vehicles]);
+
+  const matchedDriverVehicle = useMemo(() => {
+    if (cardForm.assign_mode === "Not Assigned") return null;
+    const targetId = normDup(cardForm.assigned_id_no);
+    const targetName = normDup(
+      cardForm.assign_mode === "Driver"
+        ? cardForm.selected_driver
+        : cardForm.driver_name,
+    );
+    if (!targetId && !targetName) return null;
+    if (targetId) {
+      const byId = vehicles.find(
+        (v) => v.status === "Active" && normDup(v.driver_id_no) === targetId,
+      );
+      if (byId) return byId;
+    }
+    if (targetName) {
+      const byName = vehicles.find(
+        (v) => v.status === "Active" && normDup(v.driver_name) === targetName,
+      );
+      if (byName) return byName;
+    }
+    return null;
+  }, [vehicles, cardForm]);
 
   // Unified fuel cards list (assigned via vehicles + standalone/inventory cards)
   const allFuelCards = useMemo<UnifiedFuelCard[]>(() => {
@@ -612,7 +658,11 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
         throw new Error(data.error || "Failed to save fuel card.");
       setEditingCard(null);
       setSaved(
-        editingCard === "new" ? "Fuel card added." : "Fuel card updated.",
+        data.attachedVehicle
+          ? `Fuel card "${cardForm.card_no.trim()}" attached to ${data.attachedVehicle.driver_name || assigned_to} and vehicle ${data.attachedVehicle.vehicle_name} (${data.attachedVehicle.plate_number}).`
+          : editingCard === "new"
+            ? "Fuel card added."
+            : "Fuel card updated.",
       );
       await load();
     } catch (err) {
@@ -1652,6 +1702,9 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
                   <option key={d.name} value={d.name}>
                     {d.name}
                     {d.idNo ? ` (${d.idNo})` : ""}
+                    {d.vehicleName
+                      ? ` — ${d.vehicleName}${d.plateNumber ? ` [${d.plateNumber}]` : ""}`
+                      : ""}
                   </option>
                 ))}
                 <option value="__other__">Other Driver (Enter Name)…</option>
@@ -1685,6 +1738,60 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
                 />
               </label>
             )}
+            {cardForm.assign_mode !== "Not Assigned" && matchedDriverVehicle && (
+              <div
+                className={
+                  normDup(matchedDriverVehicle.fuel_card_no) &&
+                  normDup(matchedDriverVehicle.fuel_card_no) !==
+                    normDup(cardForm.card_no)
+                    ? "notice error"
+                    : "notice"
+                }
+                role="status"
+                style={{ marginTop: "8px", display: "block" }}
+              >
+                <div>
+                  <strong>Assigned Vehicle Found:</strong>{" "}
+                  {matchedDriverVehicle.vehicle_name} (
+                  {matchedDriverVehicle.plate_number})
+                </div>
+                <div style={{ fontSize: "0.9em", marginTop: "2px" }}>
+                  Driver: {matchedDriverVehicle.driver_name || "—"}
+                  {matchedDriverVehicle.driver_id_no
+                    ? ` · ID: ${matchedDriverVehicle.driver_id_no}`
+                    : ""}
+                  {matchedDriverVehicle.project_number ||
+                  matchedDriverVehicle.project_location
+                    ? ` · Project: ${[matchedDriverVehicle.project_number, matchedDriverVehicle.project_location].filter(Boolean).join(" — ")}`
+                    : ""}
+                </div>
+                {normDup(matchedDriverVehicle.fuel_card_no) &&
+                normDup(matchedDriverVehicle.fuel_card_no) !==
+                  normDup(cardForm.card_no) ? (
+                  <div style={{ fontSize: "0.9em", marginTop: "4px" }}>
+                    This vehicle already has fuel card{" "}
+                    <strong>{matchedDriverVehicle.fuel_card_no}</strong>.
+                  </div>
+                ) : (
+                  <div style={{ fontSize: "0.9em", marginTop: "4px" }}>
+                    This card will be attached directly to the driver and their
+                    vehicle (not standalone).
+                  </div>
+                )}
+              </div>
+            )}
+            {cardForm.assign_mode === "Other" &&
+              cardForm.driver_name.trim() &&
+              !matchedDriverVehicle && (
+                <p
+                  className="notice"
+                  role="status"
+                  style={{ marginTop: "8px" }}
+                >
+                  No active vehicle is assigned to this driver — this card will
+                  be saved as a standalone card.
+                </p>
+              )}
             <label>
               Notes
               <textarea
