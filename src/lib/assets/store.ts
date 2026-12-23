@@ -208,11 +208,14 @@ export async function getAssetById(
   db: D1Database,
   id: string,
 ): Promise<AssetItem | null> {
+  const paddedCode = /^\d+$/.test(id)
+    ? `ADV-AST-${id.padStart(3, "0")}`
+    : id;
   const row = await db
     .prepare(
-      `SELECT * FROM assets_items WHERE deleted_at IS NULL AND (id = ? OR asset_id = ?) LIMIT 1`,
+      `SELECT * FROM assets_items WHERE deleted_at IS NULL AND (id = ? OR asset_id = ? OR asset_id = ?) LIMIT 1`,
     )
-    .bind(id, id)
+    .bind(id, id, paddedCode)
     .first<Record<string, unknown>>();
   return row ? mapRow(row) : null;
 }

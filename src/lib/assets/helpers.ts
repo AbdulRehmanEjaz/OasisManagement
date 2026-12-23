@@ -143,6 +143,12 @@ export function filterAssets(
   });
 }
 
+export function shortAssetKey(asset: Pick<AssetItem, "id" | "asset_id">): string {
+  const m = asset.asset_id.match(/^ADV-AST-0*(\d+)$/i);
+  if (m) return m[1];
+  return asset.asset_id || asset.id;
+}
+
 export function getPublicAssetUrl(codeOrId: string): string {
   if (typeof window !== "undefined" && window.location?.origin) {
     return `${window.location.origin}/a/${encodeURIComponent(codeOrId)}`;

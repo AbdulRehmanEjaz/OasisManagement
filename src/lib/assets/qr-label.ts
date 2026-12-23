@@ -1,18 +1,6 @@
 "use client";
 import QRCode from "qrcode";
-import { getPublicAssetUrl, type AssetItem } from "./helpers";
-
-const LOGO_URL = "/branding/advacon-qr-logo.png";
-
-function loadImage(src: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => resolve(img);
-    img.onerror = reject;
-    img.src = src;
-  });
-}
+import { getPublicAssetUrl, shortAssetKey, type AssetItem } from "./helpers";
 
 function drawRoundedRect(
   ctx: CanvasRenderingContext2D,
@@ -43,48 +31,12 @@ export async function renderQrCanvas(
   await QRCode.toCanvas(canvas, url, {
     width: sizePx,
     margin: 1,
-    errorCorrectionLevel: "Q",
+    errorCorrectionLevel: "L",
     color: {
       dark: "#0f172a",
       light: "#ffffff",
     },
   });
-
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return canvas;
-
-  try {
-    const logo = await loadImage(LOGO_URL);
-    const boxSize = Math.round(sizePx * 0.24);
-    const boxX = Math.round((sizePx - boxSize) / 2);
-    const boxY = Math.round((sizePx - boxSize) / 2);
-    const radius = Math.round(boxSize * 0.18);
-
-    ctx.save();
-    drawRoundedRect(ctx, boxX, boxY, boxSize, boxSize, radius);
-    ctx.fillStyle = "#ffffff";
-    ctx.fill();
-    ctx.lineWidth = Math.max(2, Math.round(sizePx * 0.004));
-    ctx.strokeStyle = "#e2e8f0";
-    ctx.stroke();
-
-    const pad = Math.round(boxSize * 0.08);
-    const availW = boxSize - pad * 2;
-    const availH = boxSize - pad * 2;
-    const ratio = logo.naturalWidth / Math.max(1, logo.naturalHeight);
-    let drawW = availW;
-    let drawH = availW / ratio;
-    if (drawH > availH) {
-      drawH = availH;
-      drawW = availH * ratio;
-    }
-    const drawX = boxX + (boxSize - drawW) / 2;
-    const drawY = boxY + (boxSize - drawH) / 2;
-    ctx.drawImage(logo, drawX, drawY, drawW, drawH);
-    ctx.restore();
-  } catch {
-    // If logo fails to load, return clean QR without overlay
-  }
 
   return canvas;
 }
@@ -143,7 +95,7 @@ export async function renderPrintableLabelCanvas(
   const qrSize = 30 * pxPerMm; // 720
   const qrX = (w - qrSize) / 2;
   const qrY = 1.2 * pxPerMm;
-  const qrCanvas = await renderQrCanvas(asset.asset_id || asset.id, qrSize);
+  const qrCanvas = await renderQrCanvas(shortAssetKey(asset), qrSize);
   ctx.drawImage(qrCanvas, qrX, qrY, qrSize, qrSize);
 
   const maxTextW = w - inset * 2 - 1.6 * pxPerMm;
@@ -181,7 +133,7 @@ function triggerDownload(dataUrl: string, filename: string) {
 }
 
 export async function downloadQrPng(asset: AssetItem) {
-  const url = await generateQrDataUrl(asset.asset_id || asset.id, 800);
+  const url = await generateQrDataUrl(shortAssetKey(asset), 800);
   triggerDownload(url, `QR-${asset.asset_id || asset.id}.png`);
 }
 

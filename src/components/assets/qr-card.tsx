@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Download, ExternalLink, QrCode, Tag } from "lucide-react";
-import { getPublicAssetUrl, type AssetItem } from "@/lib/assets/helpers";
+import { getPublicAssetUrl, shortAssetKey, type AssetItem } from "@/lib/assets/helpers";
 import {
   downloadLabelPng,
   downloadQrPng,
@@ -18,7 +18,7 @@ export default function AssetQrCard({
   const [qrUrl, setQrUrl] = useState<string>("");
   const [busy, setBusy] = useState<"qr" | "label" | null>(null);
 
-  const qrKey = asset.asset_id || asset.id;
+  const qrKey = shortAssetKey(asset);
 
   useEffect(() => {
     let active = true;
