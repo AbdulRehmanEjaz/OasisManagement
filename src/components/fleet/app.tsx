@@ -1014,12 +1014,24 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
                         {currentPage * effectivePageSize + idx + 1}
                       </td>
                       <td>
-                        <strong>
-                          {vehicleOrdinal.get(v.id)
-                            ? `${vehicleOrdinal.get(v.id)} `
-                            : ""}
-                          {v.vehicle_name}
-                        </strong>
+                        <strong>{v.vehicle_name}</strong>
+                        {vehicleOrdinal.get(v.id) && (
+                          <span
+                            style={{
+                              marginLeft: 6,
+                              padding: "1px 7px",
+                              borderRadius: 999,
+                              background: "#fef3c7",
+                              color: "#92400e",
+                              border: "1px solid #f59e0b",
+                              fontSize: "11px",
+                              fontWeight: 700,
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            {vehicleOrdinal.get(v.id)}
+                          </span>
+                        )}
                       </td>
                       <td className="col-fit">{v.model || "—"}</td>
                       <td className="col-fit" dir="auto">
@@ -1313,11 +1325,25 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
                       <td>{c.assigned_to}</td>
                       <td className="col-fit">{c.assigned_id_no || "—"}</td>
                       <td>
-                        {c.source === "vehicle" &&
-                        vehicleOrdinal.get(c.key.slice(2))
-                          ? `${vehicleOrdinal.get(c.key.slice(2))} `
-                          : ""}
                         {c.vehicle_name || "—"}
+                        {c.source === "vehicle" &&
+                          vehicleOrdinal.get(c.key.slice(2)) && (
+                            <span
+                              style={{
+                                marginLeft: 6,
+                                padding: "1px 7px",
+                                borderRadius: 999,
+                                background: "#fef3c7",
+                                color: "#92400e",
+                                border: "1px solid #f59e0b",
+                                fontSize: "11px",
+                                fontWeight: 700,
+                                whiteSpace: "nowrap",
+                              }}
+                            >
+                              {vehicleOrdinal.get(c.key.slice(2))}
+                            </span>
+                          )}
                       </td>
                       <td className="col-fit" dir="auto">
                         {duplicates.plate(c.plate_number) ? (
