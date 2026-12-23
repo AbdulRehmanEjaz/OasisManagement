@@ -74,9 +74,15 @@ async function ensureAssetsSchema(db: D1Database) {
 }
 
 export async function getAssetsDb(): Promise<D1Database> {
-  const { db } = await getBindings();
-  await ensureAssetsSchema(db);
-  return db;
+  const env = await getBindings();
+  if (!env.DB) {
+    throw new HttpError(
+      "D1 is not bound. Complete the Cloudflare database setup.",
+      503,
+    );
+  }
+  await ensureAssetsSchema(env.DB);
+  return env.DB;
 }
 
 export async function assetsLogin(db: D1Database, pin: string) {
