@@ -113,10 +113,12 @@ export async function renderPrintableLabelCanvas(
   const maxTextW = w - inset * 2 - 1.2 * pxPerMm;
   ctx.textBaseline = "middle";
 
-  // Larger ADVACON logo positioned on the left side of the bottom area
   const idText = asset.asset_id || "ADV-AST-000";
-  const footerTop = qrY + qrSize;
-  const footerMidY = footerTop + (h - inset - footerTop) / 2;
+  const caption = "Scan QR to get details";
+  const idY = qrY + qrSize + 1.55 * pxPerMm;
+  const capY = qrY + qrSize + 3.75 * pxPerMm;
+  const textMidY = (idY + capY) / 2;
+
   let logo: HTMLImageElement | null = null;
   try {
     logo = await loadImage(LOGO_URL);
@@ -124,25 +126,36 @@ export async function renderPrintableLabelCanvas(
     logo = null;
   }
 
+  const logoH = 4.4 * pxPerMm; // ~106px tall, big & bold next to the two text lines
+  const logoW = logo
+    ? (logo.naturalWidth / Math.max(1, logo.naturalHeight)) * logoH
+    : 0;
+  const logoGap = 1.1 * pxPerMm;
+
+  // Measure both text lines so logo sits neatly right next to them on the left
+  const textMaxW = logo ? maxTextW - logoW - logoGap : maxTextW;
+  fitText(ctx, idText, textMaxW, 42, 18, "700");
+  const idW = ctx.measureText(idText).width;
+  fitText(ctx, caption, textMaxW, 28, 14, "400");
+  const capW = ctx.measureText(caption).width;
+  const textBlockW = Math.max(idW, capW);
+
+  const totalW = (logo ? logoW + logoGap : 0) + textBlockW;
+  const blockStartX = (w - totalW) / 2;
+  const textCenterX = blockStartX + (logo ? logoW + logoGap : 0) + textBlockW / 2;
+
   if (logo) {
-    const logoH = 3.8 * pxPerMm; // ~91px tall, clearly visible on the left
-    const logoW = (logo.naturalWidth / Math.max(1, logo.naturalHeight)) * logoH;
-    const logoX = 1.6 * pxPerMm;
-    ctx.drawImage(logo, logoX, footerMidY - logoH / 2, logoW, logoH);
+    ctx.drawImage(logo, blockStartX, textMidY - logoH / 2, logoW, logoH);
   }
 
-  // Center both text lines in the middle of the label
   ctx.textAlign = "center";
-  const textMaxW = w - 12 * pxPerMm; // keep clear of left logo symmetrically
-
   fitText(ctx, idText, textMaxW, 42, 18, "700");
   ctx.fillStyle = "#0f172a";
-  ctx.fillText(idText, w / 2, qrY + qrSize + 1.55 * pxPerMm);
+  ctx.fillText(idText, textCenterX, idY);
 
-  const caption = "Scan QR to get details";
-  fitText(ctx, caption, maxTextW, 28, 14, "400");
+  fitText(ctx, caption, textMaxW, 28, 14, "400");
   ctx.fillStyle = "#154d30";
-  ctx.fillText(caption, w / 2, qrY + qrSize + 3.75 * pxPerMm);
+  ctx.fillText(caption, textCenterX, capY);
 
   return canvas;
 }
