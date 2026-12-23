@@ -402,6 +402,71 @@ export async function upsertEmployees(
   return list.length;
 }
 
+export async function syncHrDirectoryToAll(db: D1Database): Promise<{
+  assetsUpdated: number;
+  vehiclesUpdated: number;
+  cardsUpdated: number;
+}> {
+  const now = new Date().toISOString();
+  let assetsUpdated = 0;
+  let vehiclesUpdated = 0;
+  let cardsUpdated = 0;
+
+  try {
+    const r1 = await db
+      .prepare(
+        `UPDATE assets_items
+         SET assigned_to = (SELECT e.full_name FROM assets_employees e WHERE TRIM(e.iqama_number) = TRIM(assets_items.iqama_number)),
+             position = (SELECT e.position FROM assets_employees e WHERE TRIM(e.iqama_number) = TRIM(assets_items.iqama_number)),
+             updated_at = ?
+         WHERE deleted_at IS NULL
+           AND TRIM(iqama_number) != ''
+           AND EXISTS (SELECT 1 FROM assets_employees e WHERE TRIM(e.iqama_number) = TRIM(assets_items.iqama_number))`,
+      )
+      .bind(now)
+      .run();
+    assetsUpdated = r1.meta.changes ?? 0;
+  } catch {
+    // assets_items table not present
+  }
+
+  try {
+    const r2 = await db
+      .prepare(
+        `UPDATE fleet_vehicles
+         SET driver_name = (SELECT e.full_name FROM assets_employees e WHERE TRIM(e.iqama_number) = TRIM(fleet_vehicles.driver_id_no)),
+             updated_at = ?
+         WHERE deleted_at IS NULL
+           AND TRIM(driver_id_no) != ''
+           AND EXISTS (SELECT 1 FROM assets_employees e WHERE TRIM(e.iqama_number) = TRIM(fleet_vehicles.driver_id_no))`,
+      )
+      .bind(now)
+      .run();
+    vehiclesUpdated = r2.meta.changes ?? 0;
+  } catch {
+    // fleet_vehicles table not present
+  }
+
+  try {
+    const r3 = await db
+      .prepare(
+        `UPDATE fleet_fuel_cards
+         SET assigned_to = (SELECT e.full_name FROM assets_employees e WHERE TRIM(e.iqama_number) = TRIM(fleet_fuel_cards.assigned_id_no)),
+             updated_at = ?
+         WHERE deleted_at IS NULL
+           AND TRIM(assigned_id_no) != ''
+           AND EXISTS (SELECT 1 FROM assets_employees e WHERE TRIM(e.iqama_number) = TRIM(fleet_fuel_cards.assigned_id_no))`,
+      )
+      .bind(now)
+      .run();
+    cardsUpdated = r3.meta.changes ?? 0;
+  } catch {
+    // fleet_fuel_cards table not present
+  }
+
+  return { assetsUpdated, vehiclesUpdated, cardsUpdated };
+}
+
 export async function deleteEmployee(
   db: D1Database,
   iqamaNumber: string,

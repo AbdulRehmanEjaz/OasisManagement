@@ -8,6 +8,7 @@ import {
   employeeInputSchema,
   listEmployees,
   requireAssets,
+  syncHrDirectoryToAll,
   upsertEmployees,
 } from "@/lib/assets/store";
 
@@ -26,20 +27,29 @@ export async function POST(req: NextRequest) {
     if (!isSameOrigin(req)) throw new HttpError("FORBIDDEN", 403);
     const { db } = await requireAssets(true);
     const body = await req.json();
-    const action = z.enum(["import", "upsert", "delete"]).parse(body.action);
+    const action = z
+      .enum(["import", "upsert", "delete", "sync"])
+      .parse(body.action);
+
+    if (action === "sync") {
+      const synced = await syncHrDirectoryToAll(db);
+      return json({ ok: true, synced });
+    }
 
     if (action === "import") {
       const list = z.array(employeeInputSchema).min(1).max(5000).parse(body.employees);
       const count = await upsertEmployees(db, list);
+      const synced = await syncHrDirectoryToAll(db);
       const employees = await listEmployees(db);
-      return json({ ok: true, count, employees });
+      return json({ ok: true, count, synced, employees });
     }
 
     if (action === "upsert") {
       const emp = employeeInputSchema.parse(body.employee);
       await upsertEmployees(db, [emp]);
+      const synced = await syncHrDirectoryToAll(db);
       const employees = await listEmployees(db);
-      return json({ ok: true, employees });
+      return json({ ok: true, synced, employees });
     }
 
     const iqama = z.string().trim().min(1).parse(body.iqama_number);

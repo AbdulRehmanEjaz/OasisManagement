@@ -212,6 +212,9 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
   const [tab, setTab] = useState<Tab>("vehicles");
   const [vehicles, setVehicles] = useState<FleetVehicle[]>([]);
   const [standaloneCards, setStandaloneCards] = useState<FleetFuelCard[]>([]);
+  const [hrEmployees, setHrEmployees] = useState<
+    { iqama_number: string; full_name: string; position: string; site: string }[]
+  >([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
@@ -247,9 +250,10 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
 
   const load = useCallback(async (signal?: AbortSignal) => {
     try {
-      const [vRes, cRes] = await Promise.all([
+      const [vRes, cRes, eRes] = await Promise.all([
         fetch("/api/fleet", { cache: "no-store", signal }),
         fetch("/api/fleet/cards", { cache: "no-store", signal }),
+        fetch("/api/fleet/employees", { cache: "no-store", signal }),
       ]);
       if (vRes.status === 401 || cRes.status === 401) {
         location.href = "/fleet/login";
@@ -258,9 +262,11 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
       const [vData, cData] = await Promise.all([vRes.json(), cRes.json()]);
       if (!vRes.ok) throw new Error(vData.error || "Failed to load vehicles.");
       if (!cRes.ok) throw new Error(cData.error || "Failed to load fuel cards.");
+      const eData = eRes.ok ? await eRes.json() : { employees: [] };
       if (!signal?.aborted) {
         setVehicles(vData.vehicles || []);
         setStandaloneCards(cData.cards || []);
+        setHrEmployees(eData.employees || []);
         setError("");
       }
     } catch (e) {
@@ -1576,9 +1582,17 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
                     Driver&apos;s ID No
                     <input
                       value={form.driver_id_no}
-                      onChange={(e) =>
-                        setForm({ ...form, driver_id_no: e.target.value })
-                      }
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        const hrMatch = hrEmployees.find(
+                          (emp) => emp.iqama_number.trim() === val.trim(),
+                        );
+                        setForm({
+                          ...form,
+                          driver_id_no: val,
+                          ...(hrMatch ? { driver_name: hrMatch.full_name } : {}),
+                        });
+                      }}
                       placeholder="Iqama / National ID"
                     />
                   </label>
@@ -1785,12 +1799,17 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
                 Driver ID Number
                 <input
                   value={cardForm.assigned_id_no}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    const hrMatch = hrEmployees.find(
+                      (emp) => emp.iqama_number.trim() === val.trim(),
+                    );
                     setCardForm({
                       ...cardForm,
-                      assigned_id_no: e.target.value,
-                    })
-                  }
+                      assigned_id_no: val,
+                      ...(hrMatch ? { driver_name: hrMatch.full_name } : {}),
+                    });
+                  }}
                   placeholder="Iqama / National ID"
                 />
               </label>
