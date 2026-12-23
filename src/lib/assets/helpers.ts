@@ -143,11 +143,11 @@ export function filterAssets(
   });
 }
 
-export function getPublicAssetUrl(id: string): string {
+export function getPublicAssetUrl(codeOrId: string): string {
   if (typeof window !== "undefined" && window.location?.origin) {
-    return `${window.location.origin}/public/asset/${encodeURIComponent(id)}`;
+    return `${window.location.origin}/a/${encodeURIComponent(codeOrId)}`;
   }
-  return `/public/asset/${encodeURIComponent(id)}`;
+  return `/a/${encodeURIComponent(codeOrId)}`;
 }
 
 export function statusClassName(status: AssetStatus): string {

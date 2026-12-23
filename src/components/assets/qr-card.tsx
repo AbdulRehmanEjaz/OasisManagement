@@ -18,9 +18,11 @@ export default function AssetQrCard({
   const [qrUrl, setQrUrl] = useState<string>("");
   const [busy, setBusy] = useState<"qr" | "label" | null>(null);
 
+  const qrKey = asset.asset_id || asset.id;
+
   useEffect(() => {
     let active = true;
-    generateQrDataUrl(asset.id, 480)
+    generateQrDataUrl(qrKey, 480)
       .then((url) => {
         if (active) setQrUrl(url);
       })
@@ -30,7 +32,7 @@ export default function AssetQrCard({
     return () => {
       active = false;
     };
-  }, [asset.id, onError]);
+  }, [qrKey, onError]);
 
   async function handleQr() {
     setBusy("qr");
@@ -61,7 +63,7 @@ export default function AssetQrCard({
           <QrCode size={18} /> QR Code
         </span>
         <a
-          href={getPublicAssetUrl(asset.id)}
+          href={getPublicAssetUrl(qrKey)}
           target="_blank"
           rel="noopener noreferrer"
           style={{

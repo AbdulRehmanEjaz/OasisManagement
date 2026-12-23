@@ -2,7 +2,7 @@
 import QRCode from "qrcode";
 import { getPublicAssetUrl, type AssetItem } from "./helpers";
 
-const LOGO_URL = "/branding/advacon-alula-oasis-transparent.png";
+const LOGO_URL = "/branding/advacon-qr-logo.png";
 
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -43,7 +43,7 @@ export async function renderQrCanvas(
   await QRCode.toCanvas(canvas, url, {
     width: sizePx,
     margin: 1,
-    errorCorrectionLevel: "H",
+    errorCorrectionLevel: "Q",
     color: {
       dark: "#0f172a",
       light: "#ffffff",
@@ -55,7 +55,7 @@ export async function renderQrCanvas(
 
   try {
     const logo = await loadImage(LOGO_URL);
-    const boxSize = Math.round(sizePx * 0.22);
+    const boxSize = Math.round(sizePx * 0.24);
     const boxX = Math.round((sizePx - boxSize) / 2);
     const boxY = Math.round((sizePx - boxSize) / 2);
     const radius = Math.round(boxSize * 0.18);
@@ -68,7 +68,7 @@ export async function renderQrCanvas(
     ctx.strokeStyle = "#e2e8f0";
     ctx.stroke();
 
-    const pad = Math.round(boxSize * 0.12);
+    const pad = Math.round(boxSize * 0.08);
     const availW = boxSize - pad * 2;
     const availH = boxSize - pad * 2;
     const ratio = logo.naturalWidth / Math.max(1, logo.naturalHeight);
@@ -143,7 +143,7 @@ export async function renderPrintableLabelCanvas(
   const qrSize = 30 * pxPerMm; // 720
   const qrX = (w - qrSize) / 2;
   const qrY = 1.2 * pxPerMm;
-  const qrCanvas = await renderQrCanvas(asset.id, qrSize);
+  const qrCanvas = await renderQrCanvas(asset.asset_id || asset.id, qrSize);
   ctx.drawImage(qrCanvas, qrX, qrY, qrSize, qrSize);
 
   const maxTextW = w - inset * 2 - 1.6 * pxPerMm;
@@ -181,7 +181,7 @@ function triggerDownload(dataUrl: string, filename: string) {
 }
 
 export async function downloadQrPng(asset: AssetItem) {
-  const url = await generateQrDataUrl(asset.id, 800);
+  const url = await generateQrDataUrl(asset.asset_id || asset.id, 800);
   triggerDownload(url, `QR-${asset.asset_id || asset.id}.png`);
 }
 
