@@ -113,9 +113,10 @@ export async function renderPrintableLabelCanvas(
   const maxTextW = w - inset * 2 - 1.2 * pxPerMm;
   ctx.textBaseline = "middle";
 
-  // Row 1: Small ADVACON logo on the left of Asset Code (centered as a unit)
+  // Larger ADVACON logo positioned on the left side of the bottom area
   const idText = asset.asset_id || "ADV-AST-000";
-  const rowY = qrY + qrSize + 1.55 * pxPerMm;
+  const footerTop = qrY + qrSize;
+  const footerMidY = footerTop + (h - inset - footerTop) / 2;
   let logo: HTMLImageElement | null = null;
   try {
     logo = await loadImage(LOGO_URL);
@@ -123,29 +124,22 @@ export async function renderPrintableLabelCanvas(
     logo = null;
   }
 
-  const logoH = 2.3 * pxPerMm; // ~55px
-  const logoGap = 0.65 * pxPerMm;
-  const logoW = logo
-    ? (logo.naturalWidth / Math.max(1, logo.naturalHeight)) * logoH
-    : 0;
-  const availIdW = logo ? maxTextW - logoW - logoGap : maxTextW;
-
-  fitText(ctx, idText, availIdW, 42, 18, "700");
-  const idW = ctx.measureText(idText).width;
-  const totalRowW = (logo ? logoW + logoGap : 0) + idW;
-  const startX = (w - totalRowW) / 2;
-
   if (logo) {
-    ctx.drawImage(logo, startX, rowY - logoH / 2, logoW, logoH);
+    const logoH = 3.8 * pxPerMm; // ~91px tall, clearly visible on the left
+    const logoW = (logo.naturalWidth / Math.max(1, logo.naturalHeight)) * logoH;
+    const logoX = 1.6 * pxPerMm;
+    ctx.drawImage(logo, logoX, footerMidY - logoH / 2, logoW, logoH);
   }
 
-  ctx.textAlign = "left";
-  ctx.fillStyle = "#0f172a";
-  ctx.fillText(idText, startX + (logo ? logoW + logoGap : 0), rowY);
-
-  // Row 2: Caption
-  const caption = "Scan QR to get details";
+  // Center both text lines in the middle of the label
   ctx.textAlign = "center";
+  const textMaxW = w - 12 * pxPerMm; // keep clear of left logo symmetrically
+
+  fitText(ctx, idText, textMaxW, 42, 18, "700");
+  ctx.fillStyle = "#0f172a";
+  ctx.fillText(idText, w / 2, qrY + qrSize + 1.55 * pxPerMm);
+
+  const caption = "Scan QR to get details";
   fitText(ctx, caption, maxTextW, 28, 14, "400");
   ctx.fillStyle = "#154d30";
   ctx.fillText(caption, w / 2, qrY + qrSize + 3.75 * pxPerMm);
