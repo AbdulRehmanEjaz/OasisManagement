@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import { ArrowRight, LockKeyhole } from "lucide-react";
 import { Button } from "./ui/button";
-export default function Login({destination="/survey",heading="Welcome to Site Survey"}:{destination?:"/survey"|"/kpi"|"/fleet";heading?:string}) {
+export default function Login({destination="/survey",heading="Welcome to Site Survey"}:{destination?:"/survey"|"/kpi"|"/fleet"|"/assets";heading?:string}) {
   const [pin, setPin] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
@@ -13,9 +13,14 @@ export default function Login({destination="/survey",heading="Welcome to Site Su
     setBusy(true);
     setError("");
     try {
-      const endpoint = destination === "/fleet" ? "/api/fleet/auth" : "/api/auth";
-      const payload =
+      const endpoint =
         destination === "/fleet"
+          ? "/api/fleet/auth"
+          : destination === "/assets"
+            ? "/api/assets/auth"
+            : "/api/auth";
+      const payload =
+        destination === "/fleet" || destination === "/assets"
           ? { action: "login", pin }
           : { action: "login", pin, dashboard: destination === "/kpi" ? "kpi" : "survey" };
       const r = await fetch(endpoint, {

@@ -1,5 +1,14 @@
-import FutureDashboardLogin from "@/components/future-dashboard-login";
-export const metadata = { title: "Asset Management — ADVACON Operations Hub" };
+import Login from "@/components/login";
+
+export const metadata = {
+  title: "ADVACON · Asset Management Login",
+};
+
 export default function Page() {
-  return <FutureDashboardLogin title="Asset Management" />;
+  return (
+    <Login
+      destination="/assets"
+      heading="Welcome to Asset Management"
+    />
+  );
 }
