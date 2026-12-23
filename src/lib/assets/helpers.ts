@@ -31,6 +31,7 @@ export type AssetItem = {
   site: string;
   assigned_to: string;
   iqama_number: string;
+  position: string;
   status: AssetStatus;
   serial_number: string;
   cpu: string;
@@ -44,6 +45,14 @@ export type AssetItem = {
   updated_at: string;
 };
 
+export type AssetEmployee = {
+  iqama_number: string;
+  full_name: string;
+  position: string;
+  site: string;
+  updated_at?: string;
+};
+
 export type AssetFormValues = {
   asset_id: string;
   name: string;
@@ -51,6 +60,7 @@ export type AssetFormValues = {
   site: string;
   assigned_to: string;
   iqama_number: string;
+  position: string;
   status: AssetStatus;
   serial_number: string;
   cpu: string;
@@ -163,6 +173,7 @@ export function emptyAssetForm(defaultId = "ADV-AST-001"): AssetFormValues {
     site: "",
     assigned_to: "",
     iqama_number: "",
+    position: "",
     status: "Active",
     serial_number: "",
     cpu: "",

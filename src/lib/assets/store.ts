@@ -9,6 +9,7 @@ import {
   ASSET_CATEGORIES,
   ASSET_STATUSES,
   type AssetCategory,
+  type AssetEmployee,
   type AssetItem,
   type AssetStatus,
   nextAssetId,
@@ -69,7 +70,21 @@ async function ensureAssetsSchema(db: D1Database) {
     db.prepare(
       `CREATE INDEX IF NOT EXISTS assets_items_code ON assets_items(asset_id)`,
     ),
+    db.prepare(`CREATE TABLE IF NOT EXISTS assets_employees (
+      iqama_number TEXT PRIMARY KEY,
+      full_name TEXT NOT NULL,
+      position TEXT NOT NULL DEFAULT '',
+      site TEXT NOT NULL DEFAULT '',
+      updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+    )`),
   ]);
+  try {
+    await db
+      .prepare(`ALTER TABLE assets_items ADD COLUMN position TEXT NOT NULL DEFAULT ''`)
+      .run();
+  } catch {
+    // Column already exists
+  }
   assetsSchemaReady = true;
 }
 
@@ -140,6 +155,7 @@ export const assetInputSchema = z.object({
   site: z.string().trim().max(120).optional().default(""),
   assigned_to: z.string().trim().max(120).optional().default(""),
   iqama_number: z.string().trim().max(64).optional().default(""),
+  position: z.string().trim().max(120).optional().default(""),
   status: z.enum(ASSET_STATUSES).default("Active"),
   serial_number: z.string().trim().max(120).optional().default(""),
   cpu: z.string().trim().max(120).optional().default(""),
@@ -164,6 +180,7 @@ function mapRow(r: Record<string, unknown>): AssetItem {
     site: String(r.site ?? ""),
     assigned_to: String(r.assigned_to ?? ""),
     iqama_number: String(r.iqama_number ?? ""),
+    position: String(r.position ?? ""),
     status: (ASSET_STATUSES.includes(r.status as AssetStatus)
       ? r.status
       : "Active") as AssetStatus,
@@ -208,16 +225,17 @@ export async function createAsset(
   const assetCode = input.asset_id || nextAssetId(existing);
   const assigned_to = input.status === "Non-Active" ? "" : input.assigned_to;
   const iqama_number = input.status === "Non-Active" ? "" : input.iqama_number;
+  const position = input.status === "Non-Active" ? "" : input.position;
   const id = randomUUID();
   const now = new Date().toISOString();
 
   await db
     .prepare(
       `INSERT INTO assets_items (
-        id, asset_id, name, category, site, assigned_to, iqama_number, status,
+        id, asset_id, name, category, site, assigned_to, iqama_number, position, status,
         serial_number, cpu, ram, storage, gpu, refresh_rate, display_size, notes,
         created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       id,
@@ -227,6 +245,7 @@ export async function createAsset(
       input.site,
       assigned_to,
       iqama_number,
+      position,
       input.status,
       input.serial_number,
       input.cpu,
@@ -255,12 +274,13 @@ export async function updateAsset(
   if (!existing) throw new HttpError("Asset not found.", 404);
   const assigned_to = input.status === "Non-Active" ? "" : input.assigned_to;
   const iqama_number = input.status === "Non-Active" ? "" : input.iqama_number;
+  const position = input.status === "Non-Active" ? "" : input.position;
   const now = new Date().toISOString();
 
   await db
     .prepare(
       `UPDATE assets_items SET
-        asset_id = ?, name = ?, category = ?, site = ?, assigned_to = ?, iqama_number = ?,
+        asset_id = ?, name = ?, category = ?, site = ?, assigned_to = ?, iqama_number = ?, position = ?,
         status = ?, serial_number = ?, cpu = ?, ram = ?, storage = ?, gpu = ?,
         refresh_rate = ?, display_size = ?, notes = ?, updated_at = ?
        WHERE id = ? AND deleted_at IS NULL`,
@@ -272,6 +292,7 @@ export async function updateAsset(
       input.site,
       assigned_to,
       iqama_number,
+      position,
       input.status,
       input.serial_number,
       input.cpu,
@@ -301,13 +322,14 @@ export async function toggleAssetActive(
   const now = new Date().toISOString();
   const assigned_to = status === "Non-Active" ? "" : existing.assigned_to;
   const iqama_number = status === "Non-Active" ? "" : existing.iqama_number;
+  const position = status === "Non-Active" ? "" : existing.position;
 
   await db
     .prepare(
-      `UPDATE assets_items SET status = ?, assigned_to = ?, iqama_number = ?, updated_at = ?
+      `UPDATE assets_items SET status = ?, assigned_to = ?, iqama_number = ?, position = ?, updated_at = ?
        WHERE id = ? AND deleted_at IS NULL`,
     )
-    .bind(status, assigned_to, iqama_number, now, existing.id)
+    .bind(status, assigned_to, iqama_number, position, now, existing.id)
     .run();
 
   const updated = await getAssetById(db, existing.id);
@@ -324,4 +346,65 @@ export async function deleteAsset(db: D1Database, id: string): Promise<void> {
     .bind(now, now, id)
     .run();
   if (!res.meta.changes) throw new HttpError("Asset not found.", 404);
+}
+
+export const employeeInputSchema = z.object({
+  iqama_number: z.string().trim().min(1, "Iqama No. is required.").max(64),
+  full_name: z.string().trim().min(1, "Employee name is required.").max(160),
+  position: z.string().trim().max(160).optional().default(""),
+  site: z.string().trim().max(120).optional().default(""),
+});
+
+export type EmployeeInput = z.infer<typeof employeeInputSchema>;
+
+export async function listEmployees(db: D1Database): Promise<AssetEmployee[]> {
+  const res = await db
+    .prepare(
+      `SELECT iqama_number, full_name, position, site, updated_at FROM assets_employees ORDER BY full_name ASC`,
+    )
+    .all<Record<string, unknown>>();
+  return (res.results || []).map((r) => ({
+    iqama_number: String(r.iqama_number ?? ""),
+    full_name: String(r.full_name ?? ""),
+    position: String(r.position ?? ""),
+    site: String(r.site ?? ""),
+    updated_at: String(r.updated_at ?? ""),
+  }));
+}
+
+export async function upsertEmployees(
+  db: D1Database,
+  list: EmployeeInput[],
+): Promise<number> {
+  const now = new Date().toISOString();
+  const chunkSize = 50;
+  for (let i = 0; i < list.length; i += chunkSize) {
+    const chunk = list.slice(i, i + chunkSize);
+    await db.batch(
+      chunk.map((emp) =>
+        db
+          .prepare(
+            `INSERT INTO assets_employees (iqama_number, full_name, position, site, updated_at)
+             VALUES (?, ?, ?, ?, ?)
+             ON CONFLICT(iqama_number) DO UPDATE SET
+               full_name = excluded.full_name,
+               position = excluded.position,
+               site = CASE WHEN excluded.site != '' THEN excluded.site ELSE assets_employees.site END,
+               updated_at = excluded.updated_at`,
+          )
+          .bind(emp.iqama_number, emp.full_name, emp.position, emp.site, now),
+      ),
+    );
+  }
+  return list.length;
+}
+
+export async function deleteEmployee(
+  db: D1Database,
+  iqamaNumber: string,
+): Promise<void> {
+  await db
+    .prepare(`DELETE FROM assets_employees WHERE iqama_number = ?`)
+    .bind(iqamaNumber)
+    .run();
 }

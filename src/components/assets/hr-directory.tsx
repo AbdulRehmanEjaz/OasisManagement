@@ -1,0 +1,381 @@
+"use client";
+import { useMemo, useRef, useState } from "react";
+import ExcelJS from "exceljs";
+import { Loader2, Plus, Search, Trash2, Upload, Users } from "lucide-react";
+import type { AssetEmployee } from "@/lib/assets/helpers";
+
+function parseCsvLine(line: string): string[] {
+  const out: string[] = [];
+  let cur = "";
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (inQuotes) {
+      if (ch === '"' && line[i + 1] === '"') {
+        cur += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        cur += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ",") {
+      out.push(cur);
+      cur = "";
+    } else {
+      cur += ch;
+    }
+  }
+  out.push(cur);
+  return out;
+}
+
+function detectColumns(headers: string[]) {
+  const norm = headers.map((h) => h.toLowerCase().trim());
+  const find = (patterns: RegExp[]) =>
+    norm.findIndex((h) => patterns.some((p) => p.test(h)));
+
+  const iqamaIdx = find([/iqama/, /national.?id/, /resident.?id/, /^id\b/, /\bid.?no/]);
+  const nameIdx = find([/full.?name/, /employee.?name/, /^name\b/, /employee/]);
+  const posIdx = find([/position/, /job.?title/, /designation/, /profession/, /title/, /role/]);
+  const siteIdx = find([/site/, /location/, /project/, /department/, /branch/]);
+
+  return { iqamaIdx, nameIdx, posIdx, siteIdx };
+}
+
+function cellText(val: unknown): string {
+  if (val == null) return "";
+  if (typeof val === "object" && "text" in (val as Record<string, unknown>)) {
+    return String((val as { text?: unknown }).text ?? "").trim();
+  }
+  if (typeof val === "object" && "result" in (val as Record<string, unknown>)) {
+    return String((val as { result?: unknown }).result ?? "").trim();
+  }
+  return String(val).trim();
+}
+
+async function parseHrFile(file: File): Promise<AssetEmployee[]> {
+  const lower = file.name.toLowerCase();
+  const rawRows: string[][] = [];
+
+  if (lower.endsWith(".csv") || lower.endsWith(".txt")) {
+    const text = await file.text();
+    const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).filter((l) => l.trim());
+    for (const line of lines) rawRows.push(parseCsvLine(line));
+  } else {
+    const buf = await file.arrayBuffer();
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buf);
+    const sheet = wb.worksheets[0];
+    if (!sheet) throw new Error("No worksheet found in Excel file.");
+    sheet.eachRow((row) => {
+      const vals = (row.values as unknown[]).slice(1).map(cellText);
+      if (vals.some((v) => v.length > 0)) rawRows.push(vals);
+    });
+  }
+
+  if (rawRows.length < 2) {
+    throw new Error("File must contain a header row and at least one employee row.");
+  }
+
+  const { iqamaIdx, nameIdx, posIdx, siteIdx } = detectColumns(rawRows[0]);
+  if (iqamaIdx === -1 || nameIdx === -1) {
+    throw new Error(
+      "Could not detect Iqama and Name columns. Include headers like 'Iqama No.', 'Name', and 'Position'.",
+    );
+  }
+
+  const byIqama = new Map<string, AssetEmployee>();
+  for (let i = 1; i < rawRows.length; i++) {
+    const r = rawRows[i];
+    const iqama_number = (r[iqamaIdx] || "").trim();
+    const full_name = (r[nameIdx] || "").trim();
+    const position = posIdx >= 0 ? (r[posIdx] || "").trim() : "";
+    const site = siteIdx >= 0 ? (r[siteIdx] || "").trim() : "";
+    if (!iqama_number || !full_name) continue;
+    byIqama.set(iqama_number, { iqama_number, full_name, position, site });
+  }
+
+  const list = Array.from(byIqama.values());
+  if (!list.length) {
+    throw new Error("No valid employee rows found (each row needs Iqama No. and Name).");
+  }
+  return list;
+}
+
+export default function HrDirectory({
+  employees,
+  isAdmin,
+  onImported,
+  onToast,
+}: {
+  employees: AssetEmployee[];
+  isAdmin: boolean;
+  onImported: (employees: AssetEmployee[]) => void;
+  onToast: (type: "ok" | "err", msg: string) => void;
+}) {
+  const fileRef = useRef<HTMLInputElement | null>(null);
+  const [query, setQuery] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [newEmp, setNewEmp] = useState({
+    iqama_number: "",
+    full_name: "",
+    position: "",
+    site: "",
+  });
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return employees;
+    return employees.filter((e) =>
+      [e.iqama_number, e.full_name, e.position, e.site]
+        .join(" ")
+        .toLowerCase()
+        .includes(q),
+    );
+  }, [employees, query]);
+
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setBusy(true);
+    try {
+      const parsed = await parseHrFile(file);
+      const res = await fetch("/api/assets/employees", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "import", employees: parsed }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Import failed.");
+      onImported(data.employees || []);
+      onToast("ok", `Uploaded ${data.count} HR records successfully.`);
+    } catch (err) {
+      onToast("err", (err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleAddSingle(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newEmp.iqama_number.trim() || !newEmp.full_name.trim()) {
+      onToast("err", "Iqama No. and Name are required.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await fetch("/api/assets/employees", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "upsert", employee: newEmp }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to save employee.");
+      onImported(data.employees || []);
+      setNewEmp({ iqama_number: "", full_name: "", position: "", site: "" });
+      onToast("ok", `Saved ${newEmp.full_name} (${newEmp.iqama_number}).`);
+    } catch (err) {
+      onToast("err", (err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleDelete(iqama: string) {
+    setBusy(true);
+    try {
+      const res = await fetch("/api/assets/employees", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "delete", iqama_number: iqama }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to delete employee.");
+      onImported(data.employees || []);
+      onToast("ok", `Removed ${iqama} from HR directory.`);
+    } catch (err) {
+      onToast("err", (err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <div className="ast-header">
+        <div>
+          <h1>HR Directory</h1>
+          <p>
+            {employees.length} employees loaded — typing an Iqama No. when
+            assigning an asset automatically fills Name and Position.
+          </p>
+        </div>
+        {isAdmin && (
+          <div>
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".csv,.xlsx,.txt"
+              style={{ display: "none" }}
+              onChange={handleFileChange}
+            />
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={busy}
+              onClick={() => fileRef.current?.click()}
+            >
+              {busy ? (
+                <>
+                  <Loader2 size={16} className="animate-spin" /> Uploading…
+                </>
+              ) : (
+                <>
+                  <Upload size={16} /> Upload HR List (CSV / Excel)
+                </>
+              )}
+            </button>
+          </div>
+        )}
+      </div>
+
+      {isAdmin && (
+        <form
+          onSubmit={handleAddSingle}
+          className="ast-card"
+          style={{ marginBottom: 18 }}
+        >
+          <div className="ast-card-title">
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+              <Users size={17} /> Quick Add / Update Employee
+            </span>
+          </div>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
+              gap: 12,
+              alignItems: "end",
+            }}
+          >
+            <label style={{ marginBottom: 0 }}>
+              Iqama No. *
+              <input
+                type="text"
+                placeholder="e.g. 2534580283"
+                value={newEmp.iqama_number}
+                onChange={(e) =>
+                  setNewEmp((p) => ({ ...p, iqama_number: e.target.value }))
+                }
+              />
+            </label>
+            <label style={{ marginBottom: 0 }}>
+              Full Name *
+              <input
+                type="text"
+                placeholder="Employee full name"
+                value={newEmp.full_name}
+                onChange={(e) =>
+                  setNewEmp((p) => ({ ...p, full_name: e.target.value }))
+                }
+              />
+            </label>
+            <label style={{ marginBottom: 0 }}>
+              Position
+              <input
+                type="text"
+                placeholder="Job title / position"
+                value={newEmp.position}
+                onChange={(e) =>
+                  setNewEmp((p) => ({ ...p, position: e.target.value }))
+                }
+              />
+            </label>
+            <label style={{ marginBottom: 0 }}>
+              Site (optional)
+              <input
+                type="text"
+                placeholder="e.g. ADVACON Office"
+                value={newEmp.site}
+                onChange={(e) =>
+                  setNewEmp((p) => ({ ...p, site: e.target.value }))
+                }
+              />
+            </label>
+            <button type="submit" className="btn btn-secondary" disabled={busy}>
+              <Plus size={16} /> Save
+            </button>
+          </div>
+        </form>
+      )}
+
+      <div className="ast-card ast-filters">
+        <div className="ast-search-wrap">
+          <Search size={18} />
+          <input
+            type="search"
+            placeholder="Search HR directory by Iqama No., name, position, or site..."
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
+      </div>
+
+      <div className="ast-card" style={{ padding: 0, overflow: "hidden" }}>
+        {filtered.length === 0 ? (
+          <div className="ast-empty">
+            {employees.length === 0
+              ? 'No HR records uploaded yet. Click "Upload HR List (CSV / Excel)" to import your company directory.'
+              : "No matching employees found."}
+          </div>
+        ) : (
+          <div className="ast-table-wrap">
+            <table className="ast-table" style={{ minWidth: 640 }}>
+              <thead>
+                <tr>
+                  <th>Iqama No.</th>
+                  <th>Employee Name</th>
+                  <th>Position</th>
+                  <th>Site</th>
+                  {isAdmin && <th>Actions</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((emp) => (
+                  <tr key={emp.iqama_number}>
+                    <td className="ast-mono">{emp.iqama_number}</td>
+                    <td style={{ fontWeight: 600 }}>{emp.full_name}</td>
+                    <td>{emp.position || "—"}</td>
+                    <td>{emp.site || "—"}</td>
+                    {isAdmin && (
+                      <td>
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          style={{
+                            minHeight: 32,
+                            padding: "5px 10px",
+                            fontSize: 12,
+                            color: "#b91c1c",
+                          }}
+                          disabled={busy}
+                          onClick={() => handleDelete(emp.iqama_number)}
+                        >
+                          <Trash2 size={13} /> Remove
+                        </button>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}

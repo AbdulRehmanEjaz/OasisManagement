@@ -16,6 +16,7 @@ import {
   Search,
   Tag,
   Trash2,
+  Users,
   Wrench,
 } from "lucide-react";
 import {
@@ -28,6 +29,7 @@ import {
   serialFieldLabel,
   sortAssetsByCode,
   statusClassName,
+  type AssetEmployee,
   type AssetFilterState,
   type AssetFormValues,
   type AssetItem,
@@ -42,11 +44,13 @@ import { downloadAssetFormDocx } from "@/lib/assets/docx-forms";
 import { CategoryBarChart, StatusDonutChart } from "./charts";
 import AssetQrCard from "./qr-card";
 import AssetForm from "./asset-form";
+import HrDirectory from "./hr-directory";
 
 type Profile = { role: "admin" | "viewer"; full_name: string };
 type View =
   | { kind: "dashboard" }
   | { kind: "list" }
+  | { kind: "hr" }
   | { kind: "reports" }
   | { kind: "new" }
   | { kind: "detail"; id: string }
@@ -55,6 +59,7 @@ type View =
 export default function AssetsApp({ profile }: { profile: Profile }) {
   const isAdmin = profile.role === "admin";
   const [assets, setAssets] = useState<AssetItem[]>([]);
+  const [employees, setEmployees] = useState<AssetEmployee[]>([]);
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<View>({ kind: "dashboard" });
   const [filters, setFilters] = useState<AssetFilterState>({
@@ -80,7 +85,10 @@ export default function AssetsApp({ profile }: { profile: Profile }) {
   const loadAssets = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/assets", { cache: "no-store" });
+      const [res, empRes] = await Promise.all([
+        fetch("/api/assets", { cache: "no-store" }),
+        fetch("/api/assets/employees", { cache: "no-store" }),
+      ]);
       if (res.status === 401) {
         location.href = "/assets/login";
         return;
@@ -88,6 +96,10 @@ export default function AssetsApp({ profile }: { profile: Profile }) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to load assets.");
       setAssets(sortAssetsByCode(data.assets || []));
+      if (empRes.ok) {
+        const empData = await empRes.json();
+        setEmployees(empData.employees || []);
+      }
     } catch (e) {
       showToast("err", (e as Error).message);
     } finally {
@@ -360,6 +372,13 @@ export default function AssetsApp({ profile }: { profile: Profile }) {
               onClick={() => setView({ kind: "list" })}
             >
               <Package size={15} /> Assets
+            </button>
+            <button
+              type="button"
+              className={view.kind === "hr" ? "active" : ""}
+              onClick={() => setView({ kind: "hr" })}
+            >
+              <Users size={15} /> HR Directory
             </button>
             <button
               type="button"
@@ -646,10 +665,18 @@ export default function AssetsApp({ profile }: { profile: Profile }) {
               )}
             </div>
           </>
+        ) : view.kind === "hr" ? (
+          <HrDirectory
+            employees={employees}
+            isAdmin={isAdmin}
+            onImported={setEmployees}
+            onToast={showToast}
+          />
         ) : view.kind === "new" ? (
           <AssetForm
             mode="create"
             initial={emptyAssetForm(nextAssetId(assets))}
+            employees={employees}
             busy={saving}
             onCancel={() => setView({ kind: "list" })}
             onSubmit={handleCreate}
@@ -665,6 +692,7 @@ export default function AssetsApp({ profile }: { profile: Profile }) {
                 site: activeAsset.site,
                 assigned_to: activeAsset.assigned_to,
                 iqama_number: activeAsset.iqama_number,
+                position: activeAsset.position || "",
                 status: activeAsset.status,
                 serial_number: activeAsset.serial_number,
                 cpu: activeAsset.cpu,
@@ -675,6 +703,7 @@ export default function AssetsApp({ profile }: { profile: Profile }) {
                 display_size: activeAsset.display_size,
                 notes: activeAsset.notes,
               }}
+              employees={employees}
               busy={saving}
               onCancel={() => setView({ kind: "detail", id: activeAsset.id })}
               onSubmit={(vals) => handleUpdate(activeAsset.id, vals)}
@@ -770,6 +799,12 @@ export default function AssetsApp({ profile }: { profile: Profile }) {
                         <div className="ast-field-label">Iqama No.</div>
                         <div className="ast-field-value ast-mono">
                           {activeAsset.iqama_number || "—"}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="ast-field-label">Position</div>
+                        <div className="ast-field-value">
+                          {activeAsset.position || "—"}
                         </div>
                       </div>
                       <div>

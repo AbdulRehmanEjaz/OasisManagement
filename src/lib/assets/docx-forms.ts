@@ -124,7 +124,7 @@ export async function downloadAssetFormDocx(
       rows: [
         infoRow("Name", asset.assigned_to, false),
         infoRow("Iqama Number", asset.iqama_number, false),
-        infoRow("Position", "", false),
+        infoRow("Position", asset.position || "", false),
         infoRow("Site Location", asset.site, false),
       ],
     }),

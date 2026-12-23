@@ -7,6 +7,7 @@ import {
   getSpecMode,
   serialFieldLabel,
   type AssetCategory,
+  type AssetEmployee,
   type AssetFormValues,
   type AssetStatus,
 } from "@/lib/assets/helpers";
@@ -14,12 +15,14 @@ import {
 export default function AssetForm({
   mode,
   initial,
+  employees,
   busy,
   onCancel,
   onSubmit,
 }: {
   mode: "create" | "edit";
   initial: AssetFormValues;
+  employees: AssetEmployee[];
   busy: boolean;
   onCancel: () => void;
   onSubmit: (values: AssetFormValues) => void;
@@ -27,6 +30,11 @@ export default function AssetForm({
   const [form, setForm] = useState<AssetFormValues>(initial);
   const specMode = getSpecMode(form.category);
   const isNonActive = form.status === "Non-Active";
+  const matchedEmployee = form.iqama_number.trim()
+    ? employees.find(
+        (e) => e.iqama_number.trim() === form.iqama_number.trim(),
+      ) || null
+    : null;
 
   function update<K extends keyof AssetFormValues>(
     key: K,
@@ -37,6 +45,18 @@ export default function AssetForm({
       if (key === "status" && val === "Non-Active") {
         next.assigned_to = "";
         next.iqama_number = "";
+        next.position = "";
+      }
+      if (key === "iqama_number") {
+        const clean = String(val).trim();
+        const found = employees.find((e) => e.iqama_number.trim() === clean);
+        if (found) {
+          next.assigned_to = found.full_name;
+          next.position = found.position;
+          if (!next.site.trim() && found.site.trim()) {
+            next.site = found.site;
+          }
+        }
       }
       return next;
     });
@@ -147,22 +167,46 @@ export default function AssetForm({
             {!isNonActive && (
               <>
                 <label>
+                  Iqama No.
+                  <input
+                    type="text"
+                    placeholder="Type Iqama No. to auto-fill Name & Position"
+                    value={form.iqama_number}
+                    onChange={(e) => update("iqama_number", e.target.value)}
+                  />
+                  {matchedEmployee && (
+                    <small
+                      style={{
+                        color: "var(--teal)",
+                        fontWeight: 600,
+                        marginTop: 4,
+                      }}
+                    >
+                      Matched HR: {matchedEmployee.full_name}
+                      {matchedEmployee.position
+                        ? ` · ${matchedEmployee.position}`
+                        : ""}
+                    </small>
+                  )}
+                </label>
+
+                <label>
                   Assigned To
                   <input
                     type="text"
-                    placeholder="Employee or team name"
+                    placeholder="Auto-filled from HR or enter name"
                     value={form.assigned_to}
                     onChange={(e) => update("assigned_to", e.target.value)}
                   />
                 </label>
 
-                <label>
-                  Iqama No.
+                <label className="ast-form-full">
+                  Position
                   <input
                     type="text"
-                    placeholder="Employee national ID / Iqama"
-                    value={form.iqama_number}
-                    onChange={(e) => update("iqama_number", e.target.value)}
+                    placeholder="Auto-filled from HR or enter position"
+                    value={form.position}
+                    onChange={(e) => update("position", e.target.value)}
                   />
                 </label>
               </>
