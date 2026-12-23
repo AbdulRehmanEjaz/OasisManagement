@@ -2,6 +2,18 @@
 import QRCode from "qrcode";
 import { getPublicAssetUrl, shortAssetKey, type AssetItem } from "./helpers";
 
+const LOGO_URL = "/branding/advacon-qr-logo.png";
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+
 function drawRoundedRect(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -70,10 +82,10 @@ function fitText(
 export async function renderPrintableLabelCanvas(
   asset: AssetItem,
 ): Promise<HTMLCanvasElement> {
-  // 32mm x 39mm at 24 px/mm
+  // Compact label: 31.6mm x 36.0mm at 24 px/mm (full 30mm QR + full-size fonts, minimal empty space)
   const pxPerMm = 24;
-  const w = 32 * pxPerMm; // 768
-  const h = 39 * pxPerMm; // 936
+  const w = Math.round(31.6 * pxPerMm); // 758
+  const h = Math.round(36.0 * pxPerMm); // 864
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
@@ -83,42 +95,60 @@ export async function renderPrintableLabelCanvas(
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, w, h);
 
-  // Outer rounded border: 0.4mm stroke inset 0.5mm
-  const inset = 0.5 * pxPerMm;
-  const borderRadius = 1.2 * pxPerMm;
+  // Outer rounded border: 0.4mm stroke inset 0.35mm
+  const inset = 0.35 * pxPerMm;
+  const borderRadius = 1.0 * pxPerMm;
   drawRoundedRect(ctx, inset, inset, w - inset * 2, h - inset * 2, borderRadius);
   ctx.lineWidth = 0.4 * pxPerMm;
   ctx.strokeStyle = "#cbd5e1";
   ctx.stroke();
 
-  // QR code: 30mm wide starting 1.2mm from top
+  // Full 30mm QR code starting tightly 0.8mm from top
   const qrSize = 30 * pxPerMm; // 720
   const qrX = (w - qrSize) / 2;
-  const qrY = 1.2 * pxPerMm;
+  const qrY = 0.8 * pxPerMm;
   const qrCanvas = await renderQrCanvas(shortAssetKey(asset), qrSize);
   ctx.drawImage(qrCanvas, qrX, qrY, qrSize, qrSize);
 
-  const maxTextW = w - inset * 2 - 1.6 * pxPerMm;
-  ctx.textAlign = "center";
+  const maxTextW = w - inset * 2 - 1.2 * pxPerMm;
   ctx.textBaseline = "middle";
 
-  // Asset ID (regular)
+  // Row 1: Small ADVACON logo on the left of Asset Code (centered as a unit)
   const idText = asset.asset_id || "ADV-AST-000";
-  fitText(ctx, idText, maxTextW, 38, 16, "400");
-  ctx.fillStyle = "#193b29";
-  ctx.fillText(idText, w / 2, qrY + qrSize + 1.8 * pxPerMm);
+  const rowY = qrY + qrSize + 1.55 * pxPerMm;
+  let logo: HTMLImageElement | null = null;
+  try {
+    logo = await loadImage(LOGO_URL);
+  } catch {
+    logo = null;
+  }
 
-  // Asset Name (bold)
-  const nameText = asset.name || "Asset";
-  fitText(ctx, nameText, maxTextW, 42, 16, "700");
+  const logoH = 2.3 * pxPerMm; // ~55px
+  const logoGap = 0.65 * pxPerMm;
+  const logoW = logo
+    ? (logo.naturalWidth / Math.max(1, logo.naturalHeight)) * logoH
+    : 0;
+  const availIdW = logo ? maxTextW - logoW - logoGap : maxTextW;
+
+  fitText(ctx, idText, availIdW, 42, 18, "700");
+  const idW = ctx.measureText(idText).width;
+  const totalRowW = (logo ? logoW + logoGap : 0) + idW;
+  const startX = (w - totalRowW) / 2;
+
+  if (logo) {
+    ctx.drawImage(logo, startX, rowY - logoH / 2, logoW, logoH);
+  }
+
+  ctx.textAlign = "left";
   ctx.fillStyle = "#0f172a";
-  ctx.fillText(nameText, w / 2, qrY + qrSize + 4.1 * pxPerMm);
+  ctx.fillText(idText, startX + (logo ? logoW + logoGap : 0), rowY);
 
-  // Caption
+  // Row 2: Caption
   const caption = "Scan QR to get details";
+  ctx.textAlign = "center";
   fitText(ctx, caption, maxTextW, 28, 14, "400");
   ctx.fillStyle = "#154d30";
-  ctx.fillText(caption, w / 2, qrY + qrSize + 6.2 * pxPerMm);
+  ctx.fillText(caption, w / 2, qrY + qrSize + 3.75 * pxPerMm);
 
   return canvas;
 }
