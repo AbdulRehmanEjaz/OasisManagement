@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useRef, useState } from "react";
 import ExcelJS from "exceljs";
-import { Loader2, Plus, Search, Trash2, Upload, Users } from "lucide-react";
+import { Download, Loader2, Plus, Search, Trash2, Upload, Users } from "lucide-react";
 import type { AssetEmployee } from "@/lib/assets/helpers";
 
 function parseCsvLine(line: string): string[] {
@@ -204,6 +204,52 @@ export default function HrDirectory({
     }
   }
 
+  async function handleDownloadTemplate() {
+    const wb = new ExcelJS.Workbook();
+    const sheet = wb.addWorksheet("HR Directory");
+    sheet.columns = [
+      { header: "Iqama No.", key: "iqama_number", width: 20 },
+      { header: "Full Name", key: "full_name", width: 28 },
+      { header: "Position", key: "position", width: 26 },
+      { header: "Site", key: "site", width: 22 },
+    ];
+    const headerRow = sheet.getRow(1);
+    headerRow.eachCell((cell) => {
+      cell.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FF154D30" },
+      };
+      cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 10 };
+      cell.alignment = { vertical: "middle", horizontal: "left" };
+    });
+    headerRow.height = 24;
+    sheet.addRow({
+      iqama_number: "2534580283",
+      full_name: "Engr. Ahmad Masoud",
+      position: "Project Engineer",
+      site: "ADVACON Office",
+    });
+    sheet.addRow({
+      iqama_number: "2612874707",
+      full_name: "Abdul Rehman Ejaz",
+      position: "Operations Coordinator",
+      site: "ADVACON Office",
+    });
+    const buf = await wb.xlsx.writeBuffer();
+    const blob = new Blob([buf], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "HR-Directory-Template.xlsx";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   return (
     <>
       <div className="ast-header">
@@ -215,7 +261,15 @@ export default function HrDirectory({
           </p>
         </div>
         {isAdmin && (
-          <div>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={busy}
+              onClick={handleDownloadTemplate}
+            >
+              <Download size={16} /> Download Template
+            </button>
             <input
               ref={fileRef}
               type="file"
