@@ -1,8 +1,8 @@
 import HubClock from "@/components/hub-clock";
-import { ArrowUpRight, LockKeyhole, Recycle, Sprout, HardHat, MapPin, Truck } from "lucide-react";
+import { ArrowUpRight, LockKeyhole, Recycle, Sprout, HardHat, MapPin, Truck, Package } from "lucide-react";
 import { redirect } from "next/navigation";
 export const metadata = { title: "ADVACON Operations Hub", description: "Your connected workspace for field operations, farm performance, and workforce management." };
-function Scene({ kind }: {kind: "field" | "farms" | "people" | "fleet"}) {
+function Scene({ kind }: {kind: "field" | "farms" | "people" | "fleet" | "assets"}) {
  return <svg viewBox="0 0 440 250" fill="none" aria-hidden="true" className="hub-scene">
  <defs><linearGradient id={kind+"sky"} x1="220" y1="0" x2="220" y2="250" gradientUnits="userSpaceOnUse"><stop stopColor={kind==="field"||kind==="fleet"?"#e9d5aa":"#dde4df"}/><stop offset="1" stopColor={kind==="field"||kind==="fleet"?"#f8edcf":"#f2f3ed"}/></linearGradient></defs>
  <rect width="440" height="250" fill={"url(#"+kind+"sky)"}/><circle cx="344" cy="51" r="24" fill={kind==="field"||kind==="fleet"?"#fcf2cf":"#f9f9f3"}/>
@@ -23,6 +23,14 @@ function Scene({ kind }: {kind: "field" | "farms" | "people" | "fleet"}) {
  <rect x="96" y="150" width="154" height="54" rx="8" fill="#f5e8cd"/><path d="M250 162H312L334 184V204H250V162Z" fill="#237c46"/><path d="M262 170H304L320 185H262V170Z" fill="#dce8df"/>
  <circle cx="142" cy="206" r="18" fill="#193b29"/><circle cx="142" cy="206" r="8" fill="#e9d5aa"/>
  <circle cx="294" cy="206" r="18" fill="#193b29"/><circle cx="294" cy="206" r="8" fill="#e9d5aa"/>
+ </>:kind==="assets"?<>
+ <path d="M0 214Q148 186 440 208V250H0Z" fill="#9ea899"/>
+ <rect x="86" y="132" width="132" height="78" rx="8" fill="#f3f4ee" stroke="#9aa899" strokeWidth="3"/>
+ <path d="M86 156H218M128 132V210M174 132V210" stroke="#c3ccc0" strokeWidth="3"/>
+ <rect x="242" y="146" width="108" height="64" rx="8" fill="#c7b581"/>
+ <path d="M242 168H350M296 146V210" stroke="#9c8b5a" strokeWidth="3"/>
+ <rect x="264" y="114" width="64" height="34" rx="6" fill="#7f937c"/>
+ <path d="M296 114V148M276 130H316" stroke="#d5dfd2" strokeWidth="3" strokeLinecap="round"/>
  </>:<>
  <path d="M0 216Q142 180 440 205V250H0Z" fill="#a0aa9b"/>
  <rect x="232" y="174" width="105" height="32" rx="16" fill="#657465"/><circle cx="254" cy="190" r="7" fill="#d8ded1"/><circle cx="315" cy="190" r="7" fill="#d8ded1"/>
@@ -45,6 +53,7 @@ export default async function Home({searchParams}:{searchParams:Promise<Record<s
  <a className="hub-card hub-card-active" href="/kpi"><div className="hub-card-art"><Scene kind="farms"/><span className="hub-status"><span/>Available now</span><span className="hub-card-index">02</span></div><div className="hub-card-content"><div className="hub-icon"><Sprout size={25}/></div><h2>Oasis Active Farms<br/>KPIs &amp; Performance Tracking</h2><p>A clearer view of active farms, operational performance, and progress in the oasis.</p><div className="hub-tags"><span>Farm KPIs</span><span>Performance</span></div><footer><span>Open dashboard</span><span className="hub-open"><ArrowUpRight size={22}/></span></footer></div></a>
  <article className="hub-card hub-card-soon" aria-disabled="true"><div className="hub-card-art"><Scene kind="people"/><span className="hub-status"><LockKeyhole size={12}/>Coming soon</span><span className="hub-card-index">03</span></div><div className="hub-card-content"><div className="hub-icon"><HardHat size={25}/></div><h2>Manpower &amp; Equipment<br/>Management</h2><p>Bring teams, equipment, and daily resource planning together in one place.</p><div className="hub-tags"><span>Workforce</span><span>Equipment</span></div><footer><span>Taking shape</span><LockKeyhole size={18}/></footer></div></article>
  <a className="hub-card hub-card-active" href="/fleet"><div className="hub-card-art"><Scene kind="fleet"/><span className="hub-status"><span/>Available now</span><span className="hub-card-index">04</span></div><div className="hub-card-content"><div className="hub-icon"><Truck size={25}/></div><h2>Vehicles<br/>Management</h2><p>Track fleet vehicles, drivers, monthly rent, project assignments, and fuel card limits.</p><div className="hub-tags"><span>Fleet</span><span>Fuel cards</span></div><footer><span>Open dashboard</span><span className="hub-open"><ArrowUpRight size={22}/></span></footer></div></a>
+ <article className="hub-card hub-card-soon" aria-disabled="true"><div className="hub-card-art"><Scene kind="assets"/><span className="hub-status"><LockKeyhole size={12}/>Coming soon</span><span className="hub-card-index">05</span></div><div className="hub-card-content"><div className="hub-icon"><Package size={25}/></div><h2>Asset<br/>Management</h2><p>Track company assets, inventory assignments, maintenance schedules, and lifecycle records.</p><div className="hub-tags"><span>Assets</span><span>Inventory</span></div><footer><span>Taking shape</span><LockKeyhole size={18}/></footer></div></article>
  </section>
  <footer className="hub-footer"><small className="hub-credits">©AbdulRehman Ejaz - ADVACON Co. Ltd.®</small></footer>
  </main>;

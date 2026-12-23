@@ -2504,7 +2504,7 @@ body:has(.operations-hub) { background: #f5f2e9; }
 .hub-intro h1 { margin:0; font-size:clamp(36px,4.2vw,60px); font-weight:600; line-height:1.08; letter-spacing:-2.7px; }
 .hub-intro em { font-style:normal; color:#768e60; }
 .hub-intro > p { position:absolute; right:0; bottom:40px; margin:0; max-width:350px; color:#748071; font-size:14px; line-height:1.8; }
-.hub-cards { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:20px; }
+.hub-cards { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:18px; }
 .hub-card { display:flex; flex-direction:column; min-width:0; border:1px solid #dce2d5; border-radius:22px; overflow:hidden; background:#fffef8; text-decoration:none; transition:transform .2s,box-shadow .2s; }
 .hub-card-active { border-color:#849a76; box-shadow:0 12px 32px #25472e0a; }
 .hub-card-active:hover { transform:translateY(-5px); box-shadow:0 20px 45px #25472e1a; }
