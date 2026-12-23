@@ -186,7 +186,7 @@ function parseOptionalLimit(raw: string): number | null {
 
 function normDup(val: string | null | undefined) {
   const s = (val || "").trim();
-  if (!s || /^(-|—|n\/?a|none)$/i.test(s)) return "";
+  if (!s || /^(-|—|n\/?a|none|missing(\s+id)?|unknown|tbd|pending|no\s+id)$/i.test(s)) return "";
   return s.toLowerCase();
 }
 
