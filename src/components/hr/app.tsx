@@ -187,10 +187,22 @@ export default function HrApp({ initialProfile }: { initialProfile: HrProfile })
   }, [companies, workers, equipment]);
 
   const supervisorOptions = useMemo(() => {
+    const nonSupervisorNames = new Set<string>();
     const set = new Set<string>();
-    for (const s of supervisors) if (s.name?.trim()) set.add(s.name.trim());
-    for (const w of workers) if (w.supervisor?.trim()) set.add(w.supervisor.trim());
-    for (const eq of equipment) if (eq.supervisor?.trim()) set.add(eq.supervisor.trim());
+    for (const s of supervisors) {
+      const name = s.name?.trim();
+      if (!name) continue;
+      if (s.role === "supervisor") set.add(name);
+      else nonSupervisorNames.add(name.toLowerCase());
+    }
+    for (const w of workers) {
+      const name = w.supervisor?.trim();
+      if (name && !nonSupervisorNames.has(name.toLowerCase())) set.add(name);
+    }
+    for (const eq of equipment) {
+      const name = eq.supervisor?.trim();
+      if (name && !nonSupervisorNames.has(name.toLowerCase())) set.add(name);
+    }
     return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [supervisors, workers, equipment]);
 
