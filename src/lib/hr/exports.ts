@@ -36,7 +36,7 @@ function addPdfHeaderAndSignatures(
   addSignatures = true,
 ) {
   const pageW = doc.internal.pageSize.getWidth();
-  doc.setFillColor(21, 77, 48); // Oasis --teal-dark
+  doc.setFillColor(4, 72, 133); // Company Primary #044885
   doc.rect(0, 0, pageW, 22, "F");
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(14);
@@ -45,7 +45,7 @@ function addPdfHeaderAndSignatures(
   doc.setFontSize(9);
   doc.setFont("helvetica", "normal");
   doc.text(subtitle, 12, 17);
-  doc.setTextColor(25, 59, 41);
+  doc.setTextColor(15, 23, 42);
 
   return () => {
     if (!addSignatures) return;
@@ -61,7 +61,7 @@ function addPdfHeaderAndSignatures(
     doc.line(pageW - 85, sigY, pageW - 14, sigY);
     doc.setFontSize(9);
     doc.setFont("helvetica", "bold");
-    doc.setTextColor(25, 59, 41);
+    doc.setTextColor(15, 23, 42);
     doc.text("Supervisor / Al-Mushrif", 14, sigY + 5);
     doc.text("Administrator: AbdulRehman Ejaz", pageW - 85, sigY + 5);
   };
@@ -82,12 +82,114 @@ export function exportBrandedTablePdf(opts: {
     head: [opts.headers],
     body: opts.rows,
     styles: { fontSize: 7.5, cellPadding: 2 },
-    headStyles: { fillColor: [21, 77, 48], textColor: 255, fontStyle: "bold" },
-    alternateRowStyles: { fillColor: [247, 240, 223] },
+    headStyles: { fillColor: [4, 72, 133], textColor: 255, fontStyle: "bold" },
+    alternateRowStyles: { fillColor: [243, 247, 252] },
     margin: { left: 10, right: 10 },
   });
   finish();
   doc.save(opts.filename);
+}
+
+function cellToString(val: ExcelJS.CellValue): string {
+  if (val === null || val === undefined) return "";
+  if (typeof val === "string") return val.trim();
+  if (typeof val === "number" || typeof val === "boolean") return String(val).trim();
+  if (val instanceof Date) return val.toISOString().slice(0, 10);
+  if (typeof val === "object") {
+    if ("richText" in val && Array.isArray(val.richText)) {
+      return val.richText.map((r) => r.text || "").join("").trim();
+    }
+    if ("text" in val && typeof val.text === "string") return val.text.trim();
+    if ("result" in val && val.result !== undefined && val.result !== null) {
+      return String(val.result).trim();
+    }
+  }
+  return String(val).trim();
+}
+
+export async function readXlsxRows(file: File): Promise<string[][]> {
+  const wb = new ExcelJS.Workbook();
+  const buf = await file.arrayBuffer();
+  await wb.xlsx.load(buf);
+  const ws = wb.worksheets[0];
+  if (!ws) return [];
+  const rows: string[][] = [];
+  ws.eachRow({ includeEmpty: false }, (row) => {
+    const values: string[] = [];
+    const colCount = Math.max(row.cellCount, row.actualCellCount);
+    for (let c = 1; c <= colCount; c++) {
+      values.push(cellToString(row.getCell(c).value));
+    }
+    if (values.some((v) => v.length > 0)) rows.push(values);
+  });
+  return rows;
+}
+
+export async function exportBrandedTableExcel(opts: {
+  title: string;
+  subtitle: string;
+  headers: string[];
+  rows: (string | number)[][];
+  filename: string;
+  sheetName?: string;
+}) {
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet(opts.sheetName || "Workers", {
+    views: [{ state: "frozen", ySplit: 3 }],
+  });
+
+  const titleRow = ws.addRow([`ADVACON Contracting Co. — ${opts.title}`]);
+  titleRow.font = { bold: true, size: 13, color: { argb: "FF044885" } };
+
+  const subRow = ws.addRow([opts.subtitle]);
+  subRow.font = { size: 10, color: { argb: "FF64748B" } };
+
+  const headerRow = ws.addRow(opts.headers);
+  headerRow.height = 24;
+  headerRow.eachCell((cell) => {
+    cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 10 };
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF044885" } };
+    cell.alignment = { horizontal: "center", vertical: "middle" };
+    cell.border = {
+      top: { style: "thin", color: { argb: "FFD0D7E2" } },
+      bottom: { style: "thin", color: { argb: "FFD0D7E2" } },
+      left: { style: "thin", color: { argb: "FFD0D7E2" } },
+      right: { style: "thin", color: { argb: "FFD0D7E2" } },
+    };
+  });
+
+  opts.rows.forEach((r, idx) => {
+    const row = ws.addRow(r);
+    row.eachCell((cell) => {
+      cell.font = { size: 10, color: { argb: "FF0F172A" } };
+      if (idx % 2 === 1) {
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF3F7FC" } };
+      }
+      cell.border = {
+        top: { style: "thin", color: { argb: "FFE2E8F0" } },
+        bottom: { style: "thin", color: { argb: "FFE2E8F0" } },
+        left: { style: "thin", color: { argb: "FFE2E8F0" } },
+        right: { style: "thin", color: { argb: "FFE2E8F0" } },
+      };
+    });
+  });
+
+  opts.headers.forEach((h, i) => {
+    let maxLen = h.length + 4;
+    for (const r of opts.rows) {
+      const len = String(r[i] ?? "").length + 3;
+      if (len > maxLen) maxLen = len;
+    }
+    ws.getColumn(i + 1).width = Math.min(38, Math.max(8, maxLen));
+  });
+
+  const buf = await wb.xlsx.writeBuffer();
+  downloadBlob(
+    new Blob([buf], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    }),
+    opts.filename,
+  );
 }
 
 export async function exportTimesheetExcel(opts: {

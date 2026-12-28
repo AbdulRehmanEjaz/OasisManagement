@@ -1,6 +1,6 @@
 "use client";
-import { useMemo, useRef, useState } from "react";
-import { Plus, Download, Upload, Pencil, Trash2, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Plus, Download, Upload, Pencil, Trash2, X, FileSpreadsheet, FileText, ChevronDown } from "lucide-react";
 import {
   AttendanceStatus,
   HrAttendance,
@@ -9,10 +9,13 @@ import {
   STATUS_META,
   displaySupervisor,
   isWorkerActive,
-  parseCsvLine,
   todayStr,
 } from "@/lib/hr/types";
-import { exportBrandedTablePdf } from "@/lib/hr/exports";
+import {
+  exportBrandedTableExcel,
+  exportBrandedTablePdf,
+  readXlsxRows,
+} from "@/lib/hr/exports";
 import WorkerAttendanceModal from "./worker-modal";
 
 const EMPTY_W: Partial<HrWorker> = {
@@ -47,7 +50,28 @@ export default function WorkersView({
   const [selectedWorker, setSelectedWorker] = useState<HrWorker | null>(null);
   const [deactivateTarget, setDeactivateTarget] = useState<HrWorker | null>(null);
   const [saving, setSaving] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [importing, setImporting] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const exportMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!exportOpen) return;
+    const onDocClick = (ev: MouseEvent) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(ev.target as Node)) {
+        setExportOpen(false);
+      }
+    };
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape") setExportOpen(false);
+    };
+    document.addEventListener("mousedown", onDocClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDocClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [exportOpen]);
 
   const today = todayStr();
   const projMap = useMemo(() => new Map(projects.map((p) => [p.id, p.name])), [projects]);
@@ -131,61 +155,128 @@ export default function WorkersView({
     if (res.ok) { toast("Worker deleted"); onRefresh(); }
   }
 
-  async function handleImportCsv(e: React.ChangeEvent<HTMLInputElement>) {
+  async function handleImportXlsx(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    const text = await file.text();
-    const lines = text.split(/\r?\n/).filter((l) => l.trim());
-    if (lines.length < 2) { toast("CSV file is empty", true); return; }
-    const headers = parseCsvLine(lines[0]).map((h) => h.toLowerCase());
-    const idx = (names: string[]) => headers.findIndex((h) => names.some((n) => h.includes(n)));
-    const iName = idx(["name"]);
-    const iId = idx(["worker_id", "id", "iqama"]);
-    const iPos = idx(["position", "trade", "role"]);
-    const iComp = idx(["company"]);
-    const iSup = idx(["supervisor"]);
-    const iProj = idx(["project"]);
-    const projByName = new Map(projects.map((p) => [p.name.toLowerCase(), p.id]));
-
-    const batch = [];
-    for (let i = 1; i < lines.length; i++) {
-      const cols = parseCsvLine(lines[i]);
-      const name = cols[iName >= 0 ? iName : 0] || "";
-      const wid = cols[iId >= 0 ? iId : 1] || "";
-      const pos = cols[iPos >= 0 ? iPos : 2] || "Worker";
-      if (!name || !wid) continue;
-      const pName = iProj >= 0 ? (cols[iProj] || "").toLowerCase() : "";
-      batch.push({
-        name,
-        worker_id: wid,
-        position: pos,
-        company: iComp >= 0 ? cols[iComp] || "" : "",
-        supervisor: iSup >= 0 ? cols[iSup] || "" : "",
-        project_id: projByName.get(pName) || (projectF !== "all" ? projectF : ""),
-        status: "active",
-      });
+    if (!file.name.toLowerCase().endsWith(".xlsx")) {
+      toast("Please select a valid .xlsx Excel file", true);
+      e.target.value = "";
+      return;
     }
-    if (batch.length === 0) { toast("No valid rows found in CSV", true); return; }
-    const res = await fetch("/api/hr/workers", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ workers: batch }),
+    setImporting(true);
+    try {
+      const rows = await readXlsxRows(file);
+      if (rows.length < 2) {
+        toast("Excel (.xlsx) file is empty", true);
+        return;
+      }
+      const headers = rows[0].map((h) => h.toLowerCase().trim());
+      const idx = (names: string[]) => headers.findIndex((h) => names.some((n) => h.includes(n)));
+      const iName = idx(["name"]);
+      const iId = idx(["worker_id", "worker id", "id", "iqama"]);
+      const iPos = idx(["position", "trade", "role", "designation"]);
+      const iComp = idx(["company"]);
+      const iSup = idx(["supervisor"]);
+      const iProj = idx(["project"]);
+      const iStat = idx(["status"]);
+      const projByName = new Map(projects.map((p) => [p.name.toLowerCase(), p.id]));
+
+      const batch = [];
+      for (let i = 1; i < rows.length; i++) {
+        const cols = rows[i];
+        const name = (cols[iName >= 0 ? iName : 0] || "").trim();
+        const wid = (cols[iId >= 0 ? iId : 1] || "").trim();
+        const pos = (cols[iPos >= 0 ? iPos : 2] || "Worker").trim();
+        if (!name || !wid) continue;
+        const pName = iProj >= 0 ? (cols[iProj] || "").toLowerCase().trim() : "";
+        const stRaw = iStat >= 0 ? (cols[iStat] || "").toLowerCase().trim() : "active";
+        batch.push({
+          name,
+          worker_id: wid,
+          position: pos,
+          company: iComp >= 0 ? (cols[iComp] || "").trim() : "",
+          supervisor: iSup >= 0 ? (cols[iSup] || "").trim() : "",
+          project_id: projByName.get(pName) || (projectF !== "all" ? projectF : ""),
+          status: stRaw === "inactive" ? "inactive" : "active",
+        });
+      }
+      if (batch.length === 0) {
+        toast("No valid worker rows found in .xlsx file", true);
+        return;
+      }
+      const res = await fetch("/api/hr/workers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ workers: batch }),
+      });
+      if (res.ok) {
+        toast(`Imported ${batch.length} workers from Excel`);
+        onRefresh();
+      } else {
+        toast("Import failed", true);
+      }
+    } catch {
+      toast("Failed to read .xlsx file", true);
+    } finally {
+      setImporting(false);
+      e.target.value = "";
+    }
+  }
+
+  function buildFilterSummary(): string {
+    const parts: string[] = [`Total: ${filtered.length} workers`];
+    if (projectF !== "all") parts.push(`Project: ${projMap.get(projectF) || projectF}`);
+    if (companyF !== "all") parts.push(`Company: ${companyF}`);
+    if (supervisorF === "__blank__") parts.push("Supervisor: Blank");
+    else if (supervisorF !== "all") parts.push(`Supervisor: ${supervisorF}`);
+    if (attF !== "all") parts.push(`Attendance: ${attF}`);
+    if (search.trim()) parts.push(`Search: "${search.trim()}"`);
+    parts.push(`Generated ${today}`);
+    return parts.join(" · ");
+  }
+
+  function buildExportRows() {
+    const headers = ["#", "Name", "Worker ID", "Position", "Company", "Project", "Supervisor", "Status", "Today"];
+    const rows = filtered.map((w, i) => {
+      const st = todayAtt.get(w.id);
+      return [
+        i + 1,
+        w.name,
+        w.worker_id,
+        w.position,
+        w.company || "—",
+        projMap.get(w.project_id) || "—",
+        displaySupervisor(w.supervisor),
+        isWorkerActive(w) ? "Active" : "Inactive",
+        st ? STATUS_META[st].label : "Unmarked",
+      ];
     });
-    if (res.ok) { toast(`Imported ${batch.length} workers`); onRefresh(); } else toast("Import failed", true);
-    e.target.value = "";
+    return { headers, rows };
   }
 
   function handleExportPdf() {
+    setExportOpen(false);
+    const { headers, rows } = buildExportRows();
     exportBrandedTablePdf({
       title: "Workers Directory",
-      subtitle: `Total: ${filtered.length} workers · Generated ${today}`,
-      headers: ["#", "Name", "Worker ID", "Position", "Company", "Project", "Supervisor", "Status"],
-      rows: filtered.map((w, i) => [
-        i + 1, w.name, w.worker_id, w.position, w.company || "—",
-        projMap.get(w.project_id) || "—", displaySupervisor(w.supervisor), isWorkerActive(w) ? "Active" : "Inactive",
-      ]),
+      subtitle: buildFilterSummary(),
+      headers,
+      rows,
       filename: `advacon-workers-${today}.pdf`,
       landscape: true,
+    });
+  }
+
+  async function handleExportXlsx() {
+    setExportOpen(false);
+    const { headers, rows } = buildExportRows();
+    await exportBrandedTableExcel({
+      title: "Workers Directory",
+      subtitle: buildFilterSummary(),
+      headers,
+      rows,
+      filename: `advacon-workers-${today}.xlsx`,
+      sheetName: "Workers",
     });
   }
 
@@ -196,12 +287,96 @@ export default function WorkersView({
           <h2 style={{ fontSize: 19, fontWeight: 800 }}>Workers</h2>
           <p style={{ fontSize: 12, color: "var(--muted)" }}>{workers.length} workers registered · {filtered.length} shown</p>
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <button type="button" className="hr-btn hr-btn-secondary" onClick={handleExportPdf}><Download size={15} /> Export PDF</button>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+          <div ref={exportMenuRef} style={{ position: "relative" }}>
+            <button
+              type="button"
+              className="hr-btn hr-btn-secondary"
+              aria-haspopup="menu"
+              aria-expanded={exportOpen}
+              onClick={() => setExportOpen((v) => !v)}
+            >
+              <Download size={15} /> Export <ChevronDown size={14} />
+            </button>
+            {exportOpen && (
+              <div
+                role="menu"
+                style={{
+                  position: "absolute",
+                  right: 0,
+                  top: "calc(100% + 6px)",
+                  minWidth: 190,
+                  background: "#ffffff",
+                  border: "1px solid rgba(15, 23, 42, 0.1)",
+                  borderRadius: 14,
+                  padding: 6,
+                  boxShadow: "0 14px 36px rgba(4, 72, 133, 0.14)",
+                  zIndex: 45,
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 4,
+                }}
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={handleExportPdf}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                    width: "100%",
+                    padding: "9px 12px",
+                    borderRadius: 10,
+                    background: "transparent",
+                    color: "#0f172a",
+                    fontSize: 13,
+                    fontWeight: 600,
+                    textAlign: "left",
+                  }}
+                >
+                  <FileText size={15} color="#dc2626" /> Export PDF (.pdf)
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => void handleExportXlsx()}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                    width: "100%",
+                    padding: "9px 12px",
+                    borderRadius: 10,
+                    background: "transparent",
+                    color: "#0f172a",
+                    fontSize: 13,
+                    fontWeight: 600,
+                    textAlign: "left",
+                  }}
+                >
+                  <FileSpreadsheet size={15} color="#16a34a" /> Export Excel (.xlsx)
+                </button>
+              </div>
+            )}
+          </div>
           {isAdmin && (
             <>
-              <input ref={fileRef} type="file" accept=".csv" style={{ display: "none" }} onChange={handleImportCsv} />
-              <button type="button" className="hr-btn hr-btn-secondary" onClick={() => fileRef.current?.click()}><Upload size={15} /> Import CSV</button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                style={{ display: "none" }}
+                onChange={handleImportXlsx}
+              />
+              <button
+                type="button"
+                className="hr-btn hr-btn-secondary"
+                disabled={importing}
+                onClick={() => fileRef.current?.click()}
+              >
+                <Upload size={15} /> {importing ? "Importing..." : "Import Excel (.xlsx)"}
+              </button>
               <button type="button" className="hr-btn" onClick={() => setEditing({ ...EMPTY_W })}><Plus size={16} /> Add Worker</button>
             </>
           )}
