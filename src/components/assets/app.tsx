@@ -45,6 +45,12 @@ import { CategoryBarChart, StatusDonutChart } from "./charts";
 import AssetQrCard from "./qr-card";
 import AssetForm from "./asset-form";
 import HrDirectory from "./hr-directory";
+import {
+  LgHeroBanner,
+  LgShell,
+  LgSparkCard,
+  type LgNavGroup,
+} from "@/components/ui/liquid-glass";
 
 type Profile = { role: "admin" | "viewer"; full_name: string };
 type View =
@@ -337,85 +343,111 @@ export default function AssetsApp({ profile }: { profile: Profile }) {
     );
   }
 
+  const activeNavId =
+    view.kind === "dashboard"
+      ? "dashboard"
+      : view.kind === "hr"
+        ? "hr"
+        : view.kind === "reports"
+          ? "reports"
+          : "list";
+
+  const navGroups: LgNavGroup[] = useMemo(
+    () => [
+      {
+        title: "OVERVIEW",
+        items: [{ id: "dashboard", label: "Dashboard", icon: LayoutDashboard }],
+      },
+      {
+        title: "ASSET REGISTRY",
+        items: [
+          { id: "list", label: "All Assets", icon: Package },
+          { id: "hr", label: "HR Directory", icon: Users },
+        ],
+      },
+      {
+        title: "ANALYTICS",
+        items: [{ id: "reports", label: "Reports & Export", icon: FileSpreadsheet }],
+      },
+    ],
+    [],
+  );
+
+  const assignedCount = useMemo(
+    () => assets.filter((a) => Boolean(a.assigned_to && a.assigned_to.trim())).length,
+    [assets],
+  );
+  const activePct = stats.total > 0 ? Math.round((stats.active / stats.total) * 100) : 0;
+  const assignedPct = stats.total > 0 ? Math.round((assignedCount / stats.total) * 100) : 0;
+  const healthyPct =
+    stats.total > 0
+      ? Math.round(((stats.total - stats.repair - stats.lost) / stats.total) * 100)
+      : 100;
+
   return (
     <div className="ast-shell">
-      <header className="ast-topbar">
-        <div className="ast-topbar-inner">
-          <a href="/" className="ast-brand" title="Back to Operations Hub">
-            <span className="ast-brand-icon">
-              <Package size={21} />
-            </span>
-            <div>
-              <div className="ast-brand-title">ADVACON AssetTrack</div>
-              <div className="ast-brand-sub">Inventory &amp; Asset Manager</div>
+      <LgShell
+        activePanel="assets"
+        brandTitle="ADVACON Assets"
+        brandSub="INVENTORY & QR TRACKER"
+        navGroups={navGroups}
+        activeNavId={activeNavId}
+        onSelectNav={(id) => {
+          if (id === "dashboard") setView({ kind: "dashboard" });
+          else if (id === "list") setView({ kind: "list" });
+          else if (id === "hr") setView({ kind: "hr" });
+          else if (id === "reports") setView({ kind: "reports" });
+        }}
+        userName={profile.full_name}
+        userRole={isAdmin ? "Asset Admin" : "Viewer"}
+        onLogout={handleLogout}
+        searchPlaceholder="Search assets, serials, employees…"
+        searchValue={filters.query}
+        onSearchChange={(q) => {
+          setFilters((f) => ({ ...f, query: q }));
+          if (q.trim() && view.kind === "dashboard") setView({ kind: "list" });
+        }}
+        promoEyebrow="ASSET INVENTORY"
+        promoTitle={`${stats.total} Assets · ${sites.length} Sites`}
+        promoActionLabel="Back to Operations Hub"
+        promoHref="/"
+      >
+        <div className="lg-page-bar">
+          <div className="lg-page-heading">
+            <div className="lg-page-title-row">
+              <h1>
+                {view.kind === "dashboard"
+                  ? "Asset Management · Command Center"
+                  : view.kind === "hr"
+                    ? "HR Directory"
+                    : view.kind === "reports"
+                      ? "Asset Reports & Exports"
+                      : "Company Asset Registry"}
+              </h1>
+              <span className="lg-live-tag">LIVE · 2.0</span>
             </div>
-          </a>
-
-          <nav className="ast-nav" aria-label="Asset Management sections">
-            <button
-              type="button"
-              className={view.kind === "dashboard" ? "active" : ""}
-              onClick={() => setView({ kind: "dashboard" })}
-            >
-              <LayoutDashboard size={15} /> Dashboard
+            <p className="lg-page-subtitle">
+              Real-time company inventory, employee handovers, QR tracking &amp; condition audits
+            </p>
+          </div>
+          <div className="lg-page-actions">
+            <button type="button" className="lg-btn-glass" onClick={() => void loadAssets()}>
+              Refresh
             </button>
-            <button
-              type="button"
-              className={
-                view.kind === "list" ||
-                view.kind === "detail" ||
-                view.kind === "new" ||
-                view.kind === "edit"
-                  ? "active"
-                  : ""
-              }
-              onClick={() => setView({ kind: "list" })}
-            >
-              <Package size={15} /> Assets
-            </button>
-            <button
-              type="button"
-              className={view.kind === "hr" ? "active" : ""}
-              onClick={() => setView({ kind: "hr" })}
-            >
-              <Users size={15} /> HR Directory
-            </button>
-            <button
-              type="button"
-              className={view.kind === "reports" ? "active" : ""}
-              onClick={() => setView({ kind: "reports" })}
-            >
-              <FileSpreadsheet size={15} /> Reports
-            </button>
-          </nav>
-
-          <div className="ast-actions">
             {isAdmin && (
               <button
                 type="button"
-                className="btn btn-primary"
-                style={{ minHeight: 40, padding: "8px 16px", fontSize: 13 }}
+                className="lg-btn-primary"
                 onClick={() => setView({ kind: "new" })}
               >
-                <Plus size={16} /> Add Asset
+                <Plus size={15} /> Add Asset
               </button>
             )}
-            <button
-              type="button"
-              className="btn btn-secondary"
-              style={{ minHeight: 40, padding: "8px 12px", fontSize: 13 }}
-              onClick={handleLogout}
-              title={`Signed in as ${profile.full_name}`}
-            >
-              <LogOut size={15} /> Sign out
-            </button>
           </div>
         </div>
-      </header>
 
-      <main className="ast-main">
         {loading ? (
-          <div className="ast-card ast-empty">
+          <div className="lg-glass-card ast-empty">
             <Loader2
               size={28}
               className="animate-spin"
@@ -425,50 +457,59 @@ export default function AssetsApp({ profile }: { profile: Profile }) {
           </div>
         ) : view.kind === "dashboard" ? (
           <>
-            <div className="ast-header">
-              <div>
-                <h1>Dashboard</h1>
-                <p>Overview of your company assets and inventory</p>
-              </div>
-            </div>
+            <LgHeroBanner
+              liveText="LIVE · COMPANY INVENTORY INTELLIGENCE"
+              headline={`${stats.active} of ${stats.total} assets active across ${sites.length || 1} sites`}
+              subtitle={`${assignedCount} assigned to personnel · ${stats.repair} in repair · ${stats.lost} flagged lost`}
+              rings={[
+                { value: activePct, label: "ACTIVE", color: "#16a34a" },
+                { value: assignedPct, label: "ASSIGNED", color: "#044885" },
+                { value: healthyPct, label: "HEALTH", color: "#0ea5e9" },
+              ]}
+            />
 
-            <div className="ast-stats">
-              <div className="ast-stat">
-                <div>
-                  <div className="ast-stat-label">Total Assets</div>
-                  <div className="ast-stat-value">{stats.total}</div>
-                </div>
-                <span className="ast-stat-icon ast-tone-total">
-                  <Package size={22} />
-                </span>
-              </div>
-              <div className="ast-stat">
-                <div>
-                  <div className="ast-stat-label">Active</div>
-                  <div className="ast-stat-value">{stats.active}</div>
-                </div>
-                <span className="ast-stat-icon ast-tone-active">
-                  <CheckCircle2 size={22} />
-                </span>
-              </div>
-              <div className="ast-stat">
-                <div>
-                  <div className="ast-stat-label">In Repair</div>
-                  <div className="ast-stat-value">{stats.repair}</div>
-                </div>
-                <span className="ast-stat-icon ast-tone-repair">
-                  <Wrench size={22} />
-                </span>
-              </div>
-              <div className="ast-stat">
-                <div>
-                  <div className="ast-stat-label">Lost</div>
-                  <div className="ast-stat-value">{stats.lost}</div>
-                </div>
-                <span className="ast-stat-icon ast-tone-lost">
-                  <AlertTriangle size={22} />
-                </span>
-              </div>
+            <div className="lg-spark-grid cols-4">
+              <LgSparkCard
+                label="TOTAL ASSETS"
+                value={stats.total}
+                subtitle={`${sites.length} locations`}
+                tone="blue"
+                icon={Package}
+                onClick={() => setView({ kind: "list" })}
+              />
+              <LgSparkCard
+                label="ACTIVE"
+                value={stats.active}
+                subtitle={`${activePct}% operational`}
+                tone="emerald"
+                icon={CheckCircle2}
+                onClick={() => {
+                  setFilters((f) => ({ ...f, status: "Active" }));
+                  setView({ kind: "list" });
+                }}
+              />
+              <LgSparkCard
+                label="IN REPAIR"
+                value={stats.repair}
+                subtitle="Maintenance queue"
+                tone="amber"
+                icon={Wrench}
+                onClick={() => {
+                  setFilters((f) => ({ ...f, status: "In Repair" }));
+                  setView({ kind: "list" });
+                }}
+              />
+              <LgSparkCard
+                label="LOST / MISSING"
+                value={stats.lost}
+                subtitle="Requires audit"
+                tone="rose"
+                icon={AlertTriangle}
+                onClick={() => {
+                  setFilters((f) => ({ ...f, status: "Lost" }));
+                  setView({ kind: "list" });
+                }}
+              />
             </div>
 
             <div className="ast-charts-grid">
@@ -1103,11 +1144,10 @@ export default function AssetsApp({ profile }: { profile: Profile }) {
             </div>
           </>
         )}
-      </main>
-
-      <footer className="ast-footer">
-        ADVACON Operations Hub — Asset Management
-      </footer>
+        <footer className="ast-footer">
+          ADVACON Operations Hub — Asset Management
+        </footer>
+      </LgShell>
 
       {deleteTarget && (
         <div

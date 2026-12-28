@@ -23,6 +23,12 @@ import type {
 import Modal from "../modal";
 import { Button } from "../ui/button";
 import FleetImport from "./import";
+import {
+  LgHeroBanner,
+  LgShell,
+  LgSparkCard,
+  type LgNavGroup,
+} from "@/components/ui/liquid-glass";
 
 type Tab = "vehicles" | "cards";
 
@@ -755,48 +761,118 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
     }
   }
 
+  const fleetNavGroups: LgNavGroup[] = useMemo(
+    () => [
+      {
+        title: "FLEET OPERATIONS",
+        items: [
+          { id: "vehicles", label: `Fleet Registry (${vehicles.length})`, icon: Car },
+          { id: "cards", label: `Fuel Cards (${allFuelCards.length})`, icon: CreditCard },
+        ],
+      },
+    ],
+    [vehicles.length, allFuelCards.length],
+  );
+
+  const activeVehiclesCount = useMemo(
+    () => vehicles.filter((v) => v.status === "Active").length,
+    [vehicles],
+  );
+  const fleetActivePct =
+    vehicles.length > 0 ? Math.round((activeVehiclesCount / vehicles.length) * 100) : 0;
+  const advaconPct =
+    stats.total > 0 ? Math.round((stats.advaconCount / stats.total) * 100) : 0;
+  const cardAssignedPct =
+    cardStats.total > 0 ? Math.round((cardStats.assigned / cardStats.total) * 100) : 0;
+
+  async function handleFleetLogout() {
+    try {
+      await fetch("/api/fleet/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "logout" }),
+      });
+      location.href = "/fleet/login";
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
   return (
-    <main className="kpi-app fleet-app">
-      <header className="kpi-app-header">
-        <a href="/" className="kpi-brand" aria-label="Back to Operations Hub">
-          <img
-            src="/branding/advacon-alula-oasis-transparent.png"
-            width="300"
-            height="100"
-            alt="ADVACON Operations Management"
-          />
-        </a>
-        <div className="kpi-app-title">
-          <span>ADVACON FLEET OPERATIONS</span>
-          <h1>Vehicles Management</h1>
-          <p>
-            Fleet registry, driver assignments, monthly rent &amp; fuel card
-            inventory
+    <LgShell
+      activePanel="fleet"
+      brandTitle="ADVACON Fleet"
+      brandSub="VEHICLES & FUEL CARDS"
+      navGroups={fleetNavGroups}
+      activeNavId={tab}
+      onSelectNav={(id) => setTab(id as Tab)}
+      userName={profile.full_name}
+      userRole={admin ? "Fleet Admin" : "Viewer"}
+      onLogout={() => void handleFleetLogout()}
+      searchPlaceholder={
+        tab === "vehicles"
+          ? "Search plate, vehicle, driver, card…"
+          : "Search fuel card, assignee, vehicle…"
+      }
+      searchValue={tab === "vehicles" ? search : cardSearch}
+      onSearchChange={(val) => {
+        if (tab === "vehicles") {
+          setSearch(val);
+          setPage(0);
+        } else {
+          setCardSearch(val);
+        }
+      }}
+      promoEyebrow="FLEET TELEMETRY"
+      promoTitle={`${vehicles.length} Vehicles · ${allFuelCards.length} Cards`}
+      promoActionLabel="Back to Operations Hub"
+      promoHref="/"
+    >
+      <div className="lg-page-bar">
+        <div className="lg-page-heading">
+          <div className="lg-page-title-row">
+            <h1>
+              {tab === "vehicles"
+                ? "Vehicles Management · Command Center"
+                : "Fuel Cards · Inventory Control"}
+            </h1>
+            <span className="lg-live-tag">LIVE · 2.0</span>
+          </div>
+          <p className="lg-page-subtitle">
+            Fleet registry, driver assignments, monthly rent &amp; fuel card inventory
           </p>
         </div>
-        <div className="kpi-account">
-          <strong>{admin ? "Admin panel" : "Viewer panel"}</strong>
-          <small>{profile.full_name}</small>
-          <button
-            aria-label="Sign out of Vehicles Management"
-            onClick={async () => {
-              try {
-                await fetch("/api/fleet/auth", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ action: "logout" }),
-                });
-                location.href = "/fleet/login";
-              } catch (e) {
-                setError((e as Error).message);
-              }
-            }}
-          >
-            <LogOut size={17} />
-            <span>Sign out</span>
+        <div className="lg-page-actions">
+          <button type="button" className="lg-btn-glass" onClick={() => void load()}>
+            <RefreshCw size={14} /> Refresh
           </button>
+          <a href="/api/fleet/export" className="lg-btn-glass">
+            <Download size={14} /> Export
+          </a>
+          {admin && (
+            <button
+              type="button"
+              className="lg-btn-primary"
+              onClick={() => (tab === "vehicles" ? openNew() : openNewCard())}
+            >
+              <Plus size={15} /> {tab === "vehicles" ? "Add Vehicle" : "Add Fuel Card"}
+            </button>
+          )}
         </div>
-      </header>
+      </div>
+
+      {!loading && (
+        <LgHeroBanner
+          liveText="LIVE · ADVACON FLEET INTELLIGENCE"
+          headline={`${activeVehiclesCount} of ${vehicles.length} fleet vehicles active right now`}
+          subtitle={`${stats.advaconCount} ADVACON · ${stats.rocksCount} ROCKS · ${formatNumber(stats.totalRent)} SAR monthly rent · ${cardStats.assigned} of ${cardStats.total} fuel cards assigned`}
+          rings={[
+            { value: fleetActivePct, label: "ACTIVE", color: "#16a34a" },
+            { value: advaconPct, label: "ADVACON", color: "#044885" },
+            { value: cardAssignedPct, label: "FUEL CARDS", color: "#f59e0b" },
+          ]}
+        />
+      )}
 
       {error && (
         <p className="notice error" role="alert">
@@ -822,38 +898,35 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
         </div>
       ) : tab === "vehicles" ? (
         <>
-          <section className="fleet-kpi-grid" aria-label="Fleet summary">
-            <article className="fleet-kpi-card">
-              <div className="fleet-kpi-label">
-                <Car size={15} /> Total Fleet
-              </div>
-              <div className="fleet-kpi-value">{formatNumber(stats.total)}</div>
-            </article>
-            <article className="fleet-kpi-card">
-              <div className="fleet-kpi-label">
-                <Car size={15} /> ADVACON Cars
-              </div>
-              <div className="fleet-kpi-value">
-                {formatNumber(stats.advaconCount)}
-              </div>
-            </article>
-            <article className="fleet-kpi-card">
-              <div className="fleet-kpi-label">
-                <Car size={15} /> ROCKS Cars
-              </div>
-              <div className="fleet-kpi-value">
-                {formatNumber(stats.rocksCount)}
-              </div>
-            </article>
-            <article className="fleet-kpi-card">
-              <div className="fleet-kpi-label">
-                <Wallet size={15} /> Total Monthly Rent
-              </div>
-              <div className="fleet-kpi-value">
-                {formatNumber(stats.totalRent)}
-                <span className="fleet-kpi-unit">SAR</span>
-              </div>
-            </article>
+          <section className="lg-spark-grid cols-4" aria-label="Fleet summary">
+            <LgSparkCard
+              label="TOTAL FLEET"
+              value={formatNumber(stats.total)}
+              subtitle={`${activeVehiclesCount} active`}
+              tone="blue"
+              icon={Car}
+            />
+            <LgSparkCard
+              label="ADVACON CARS"
+              value={formatNumber(stats.advaconCount)}
+              subtitle={`${advaconPct}% of fleet`}
+              tone="emerald"
+              icon={Car}
+            />
+            <LgSparkCard
+              label="ROCKS CARS"
+              value={formatNumber(stats.rocksCount)}
+              subtitle="Partner fleet"
+              tone="indigo"
+              icon={Car}
+            />
+            <LgSparkCard
+              label="MONTHLY RENT"
+              value={`${formatNumber(stats.totalRent)}`}
+              subtitle="SAR / month"
+              tone="amber"
+              icon={Wallet}
+            />
           </section>
 
           <section className="fleet-panel">
@@ -2088,6 +2161,6 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
       <footer className="kpi-app-footer">
         ©AbdulRehman Ejaz - ADVACON Co. Ltd.®
       </footer>
-    </main>
+    </LgShell>
   );
 }

@@ -39,6 +39,7 @@ import SubmissionControl from './submission-control';
 import PalmReports,{PalmDetail} from './palm-reports';
 import OverviewReportMap from "./overview-report-map";
 import { allowedViews, canReadReports, canSubmit } from "@/lib/access-policy";
+import { LgHeroBanner, LgPanelSwitcher } from "./ui/liquid-glass";
 
 type View =
   | "palms"
@@ -291,19 +292,10 @@ export default function Workspace({
         <div className="top-tools">
           <div className="workspace-label">
             <span className="online-dot" />
-            Operations workspace
+            Site Survey
           </div>
           <div className="top-divider" />
-          <span className="top-date">
-            {now
-              ? new Intl.DateTimeFormat("en-GB", {
-                  timeZone: timezone,
-                  day: "numeric",
-                  month: "long",
-                  year: "numeric",
-                }).format(now)
-              : "Field Operations"}
-          </span>
+          <LgPanelSwitcher active="survey" />
           <div className="top-actions">
             {admin && (
               <Button
@@ -500,6 +492,22 @@ export default function Workspace({
           )}
           {view === "dashboard" ? (
             <>
+              <LgHeroBanner
+                liveText="LIVE · FIELD SURVEY & WASTE COMMAND CENTER"
+                headline={
+                  admin
+                    ? "Field Survey & Domestic Waste Command Center"
+                    : viewer
+                      ? "Live Field Survey & Satellite Map View"
+                      : "Supervisor Field Reporting Workspace"
+                }
+                subtitle="Verified GPS photographs, domestic waste tracking, onsite facility inspections, and date palm surveys synced in real time."
+                rings={[
+                  { value: 100, label: "GPS LIVE", color: "#16a34a" },
+                  { value: configured ? 100 : 0, label: "CLOUD DB", color: "#044885" },
+                  { value: Math.min(100, Math.round((panelViews.length / 8) * 100)), label: "MODULES", color: "#0ea5e9" },
+                ]}
+              />
               {browse && configured && <OverviewReportMap allowed={admin?['waste','inspections','palms']:['waste','inspections','palms'].filter(viewEnabled)} refresh={refresh} onSelect={(row, type) => setDetail({row, type})} />}
               {!browse && <div className="modules-grid">
                 <article className="module-card waste-module">

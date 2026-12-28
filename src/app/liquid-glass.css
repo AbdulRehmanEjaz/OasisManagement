@@ -1,0 +1,1641 @@
+/* ==========================================================================
+   ADVACON LIQUID GLASS DESIGN SYSTEM — Primary Brand Color: #044885
+   Inspired by Kredily Liquid Glass Command Center UI
+   Applies unified frosted-glass visual architecture across ALL panels
+   ========================================================================== */
+
+:root {
+  --lg-primary: #044885;
+  --lg-primary-2: #0a63b8;
+  --lg-primary-3: #1e88e5;
+  --lg-primary-dark: #033564;
+  --lg-primary-soft: rgba(4, 72, 133, 0.09);
+  --lg-primary-ring: rgba(4, 72, 133, 0.18);
+
+  /* Re-anchor legacy tokens globally to #044885 Liquid Glass */
+  --bg: #f3f7fc;
+  --surface: rgba(255, 255, 255, 0.88);
+  --soft: #eef4fb;
+  --line: rgba(15, 23, 42, 0.08);
+  --ink: #0f172a;
+  --muted: #64748b;
+  --teal: #044885;
+  --teal-dark: #033564;
+  --danger: #dc2626;
+  --radius: 20px;
+
+  --lg-glass: rgba(255, 255, 255, 0.84);
+  --lg-glass-strong: rgba(255, 255, 255, 0.94);
+  --lg-glass-border: rgba(255, 255, 255, 0.92);
+  --lg-border: rgba(15, 23, 42, 0.075);
+  --lg-shadow-sm: 0 2px 10px rgba(4, 72, 133, 0.045);
+  --lg-shadow: 0 8px 28px rgba(4, 72, 133, 0.065), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --lg-shadow-lg: 0 18px 46px rgba(4, 72, 133, 0.11);
+  --lg-font: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+}
+
+body {
+  font-family: var(--lg-font) !important;
+  color: var(--ink) !important;
+  background-color: #f3f7fc !important;
+  background-image:
+    radial-gradient(ellipse 68% 54% at 10% 0%, rgba(4, 72, 133, 0.09) 0%, transparent 62%),
+    radial-gradient(ellipse 52% 45% at 52% 4%, rgba(56, 189, 248, 0.085) 0%, transparent 60%),
+    radial-gradient(ellipse 46% 62% at 96% 24%, rgba(251, 217, 152, 0.22) 0%, transparent 64%),
+    radial-gradient(ellipse 50% 42% at 88% 92%, rgba(4, 72, 133, 0.07) 0%, transparent 60%) !important;
+  background-attachment: fixed !important;
+  letter-spacing: -0.01em;
+}
+
+body:has(.kpi-app),
+body:has(.operations-hub) {
+  background-color: #f3f7fc !important;
+}
+
+::selection {
+  background: rgba(4, 72, 133, 0.16);
+  color: #044885;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2.5px solid rgba(4, 72, 133, 0.45);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   LIQUID GLASS COMMAND SHELL (Sidebar + Topbar + Fluid Main Stage)
+   ========================================================================== */
+.lg-shell {
+  display: grid;
+  grid-template-columns: 244px minmax(0, 1fr);
+  min-height: 100dvh;
+  width: 100%;
+  position: relative;
+}
+
+.lg-sidebar {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  border-right: 1px solid rgba(15, 23, 42, 0.07);
+  padding: 14px 12px 12px;
+  z-index: 40;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.lg-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 14px;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+  margin-bottom: 12px;
+}
+
+.lg-brand-mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #044885 0%, #0d69bd 100%);
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: 0 6px 16px rgba(4, 72, 133, 0.28);
+}
+
+.lg-brand-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.lg-brand-name {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lg-brand-sub {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #7c8aa0;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+.lg-nav {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.lg-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lg-nav-group-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.085em;
+  text-transform: uppercase;
+  color: #8c9ab0;
+  padding: 0 10px 5px;
+}
+
+.lg-nav-item {
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  text-decoration: none;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.lg-nav-item svg {
+  color: #7c8aa0;
+  flex-shrink: 0;
+  transition: color 0.15s;
+}
+
+.lg-nav-item:hover {
+  background: rgba(4, 72, 133, 0.055);
+  color: #0f172a;
+}
+
+.lg-nav-item:hover svg {
+  color: #044885;
+}
+
+.lg-nav-item.active,
+.lg-nav-item[aria-current="page"] {
+  background: rgba(4, 72, 133, 0.1);
+  border-color: rgba(4, 72, 133, 0.14);
+  color: #044885;
+  font-weight: 700;
+}
+
+.lg-nav-item.active svg,
+.lg-nav-item[aria-current="page"] svg {
+  color: #044885;
+}
+
+.lg-nav-badge {
+  margin-left: auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+/* Bottom Primary Promo Card (mirrors Kredily sidebar card in #044885) */
+.lg-sidebar-promo {
+  margin-top: 12px;
+  padding: 13px;
+  border-radius: 15px;
+  background: linear-gradient(135deg, #044885 0%, #0b66bc 100%);
+  color: #ffffff;
+  box-shadow: 0 10px 24px rgba(4, 72, 133, 0.25);
+}
+
+.lg-sidebar-promo-eyebrow {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  opacity: 0.82;
+}
+
+.lg-sidebar-promo-title {
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: 2px;
+  line-height: 1.3;
+}
+
+.lg-sidebar-promo-btn {
+  margin-top: 9px;
+  width: 100%;
+  min-height: 32px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+
+.lg-sidebar-promo-btn:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.lg-sidebar-user {
+  margin-top: 10px;
+  padding: 8px 6px 2px;
+  border-top: 1px solid rgba(15, 23, 42, 0.06);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.lg-user-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #044885 0%, #1677cc 100%);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.lg-user-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.lg-user-meta strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lg-user-meta small {
+  display: block;
+  font-size: 11px;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lg-user-logout {
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  border-radius: 9px;
+  background: #f1f5f9;
+  color: #475569;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: background 0.15s, color 0.15s;
+}
+
+.lg-user-logout:hover {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+/* Main Right Column + Sticky Topbar */
+.lg-main-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.lg-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  min-height: 60px;
+  padding: 9px 22px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.065);
+}
+
+.lg-menu-btn {
+  display: none;
+  width: 38px;
+  height: 38px;
+  min-height: 38px;
+  border-radius: 11px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  color: #0f172a;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.lg-search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(15, 23, 42, 0.085);
+  border-radius: 12px;
+  padding: 0 11px;
+  height: 38px;
+  flex: 0 1 310px;
+  min-width: 170px;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03);
+}
+
+.lg-search-box:focus-within {
+  border-color: #044885;
+  box-shadow: 0 0 0 3px rgba(4, 72, 133, 0.12);
+}
+
+.lg-search-box svg {
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+
+.lg-search-box input {
+  border: 0 !important;
+  background: transparent !important;
+  padding: 0 !important;
+  min-height: 34px !important;
+  font-size: 13px !important;
+  color: #0f172a !important;
+  outline: none !important;
+  width: 100%;
+}
+
+.lg-search-kbd {
+  font-size: 10px;
+  font-weight: 700;
+  color: #94a3b8;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 2px 5px;
+  white-space: nowrap;
+}
+
+/* Topbar Panel Switcher (mirrors HR Admin | CEO | Manager | Employee) */
+.lg-panel-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: rgba(241, 245, 249, 0.9);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  padding: 3px;
+  border-radius: 11px;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.lg-panel-switcher a {
+  padding: 5px 11px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+}
+
+.lg-panel-switcher a:hover {
+  color: #044885;
+}
+
+.lg-panel-switcher a.active {
+  background: #ffffff;
+  color: #044885;
+  font-weight: 700;
+  box-shadow: 0 1px 5px rgba(4, 72, 133, 0.1);
+}
+
+.lg-topbar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.lg-loc-pill {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  font-size: 11.5px;
+  color: #475569;
+  white-space: nowrap;
+}
+
+.lg-loc-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.45);
+}
+
+.lg-topbar-icon-btn {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  color: #475569;
+  display: grid;
+  place-items: center;
+  position: relative;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.lg-topbar-icon-btn:hover {
+  border-color: #044885;
+  color: #044885;
+}
+
+/* Workspace Content Stage */
+.lg-stage {
+  padding: 18px 24px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 1600px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* Command Center Title Row */
+.lg-page-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.lg-page-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lg-page-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.lg-page-title-row h1 {
+  font-size: clamp(19px, 2vw, 24px);
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.lg-live-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #044885 0%, #0d69bd 100%);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: 0 3px 10px rgba(4, 72, 133, 0.25);
+}
+
+.lg-page-subtitle {
+  font-size: 12.5px;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.lg-page-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lg-btn-glass {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  color: #1e293b;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.035);
+  transition: border-color 0.15s, background 0.15s, transform 0.1s;
+}
+
+.lg-btn-glass:hover:not(:disabled) {
+  background: #ffffff;
+  border-color: rgba(4, 72, 133, 0.35);
+  color: #044885;
+}
+
+.lg-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #044885 0%, #0c64b6 100%);
+  border: 1px solid transparent;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 6px 16px rgba(4, 72, 133, 0.26);
+  transition: filter 0.15s, transform 0.1s;
+}
+
+.lg-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.07);
+}
+
+.lg-btn-primary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* Sub-tabs Strip (mirrors Hub | Logs | Approvals | Rules) */
+.lg-subtabs {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.74);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(15, 23, 42, 0.065);
+  box-shadow: 0 2px 10px rgba(4, 72, 133, 0.035);
+  width: fit-content;
+  max-width: 100%;
+}
+
+.lg-subtabs button {
+  min-height: 34px;
+  padding: 6px 13px;
+  border-radius: 10px;
+  background: transparent;
+  color: #475569;
+  font-size: 12.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+}
+
+.lg-subtabs button:hover {
+  color: #044885;
+}
+
+.lg-subtabs button[aria-selected="true"],
+.lg-subtabs button.active {
+  background: #ffffff;
+  color: #044885;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(4, 72, 133, 0.09);
+}
+
+/* ==========================================================================
+   LIQUID GLASS HERO BANNER (Live Status + Digital Clock + 3 SVG Donut Rings)
+   ========================================================================== */
+.lg-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  padding: 20px 24px;
+  background: linear-gradient(
+    125deg,
+    rgba(4, 72, 133, 0.11) 0%,
+    rgba(14, 116, 214, 0.075) 48%,
+    rgba(56, 189, 248, 0.085) 100%
+  );
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 10px 30px rgba(4, 72, 133, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) auto auto;
+  align-items: center;
+  gap: 24px;
+}
+
+.lg-hero-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #044885;
+  margin-bottom: 6px;
+}
+
+.lg-pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #16a34a;
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.22);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.lg-hero-headline {
+  font-size: clamp(20px, 2.2vw, 27px);
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.03em;
+  line-height: 1.18;
+}
+
+.lg-hero-sub {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: #475569;
+  line-height: 1.5;
+  max-width: 520px;
+}
+
+.lg-hero-clock {
+  text-align: center;
+  padding: 0 14px;
+}
+
+.lg-hero-clock time {
+  display: block;
+  font-size: clamp(30px, 3vw, 40px);
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.lg-hero-clock span {
+  display: block;
+  margin-top: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+.lg-hero-rings {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.lg-ring-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.lg-ring-wrap {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  display: grid;
+  place-items: center;
+}
+
+.lg-ring-wrap svg {
+  width: 68px;
+  height: 68px;
+  transform: rotate(-90deg);
+}
+
+.lg-ring-val {
+  position: absolute;
+  font-size: 14px;
+  font-weight: 800;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+}
+
+.lg-ring-label {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+/* ==========================================================================
+   6-CARD PASTEL SPARKLINE METRIC ROW (Exact Kredily Liquid Glass Style)
+   ========================================================================== */
+.lg-spark-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.lg-spark-grid.cols-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.lg-spark-grid.cols-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.lg-spark-card {
+  position: relative;
+  border-radius: 18px;
+  padding: 14px 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 6px 22px rgba(4, 72, 133, 0.055), 0 1px 2px rgba(15, 23, 42, 0.03);
+  backdrop-filter: blur(14px);
+  text-align: left;
+  width: 100%;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.lg-spark-card.clickable {
+  cursor: pointer;
+}
+
+.lg-spark-card.clickable:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(4, 72, 133, 0.1);
+}
+
+.lg-spark-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.lg-spark-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lg-spark-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.lg-spark-value {
+  font-size: clamp(22px, 2vw, 27px);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+
+.lg-spark-sub {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lg-spark-wave {
+  width: 100%;
+  height: 24px;
+  margin-top: 6px;
+  display: block;
+}
+
+/* Semantic Pastel Card Tones */
+.lg-spark-card.tone-emerald {
+  background: linear-gradient(180deg, rgba(236, 253, 245, 0.94) 0%, rgba(255, 255, 255, 0.9) 82%);
+  border-color: rgba(167, 243, 208, 0.7);
+}
+.lg-spark-card.tone-emerald .lg-spark-value { color: #15803d; }
+.lg-spark-card.tone-emerald .lg-spark-icon { background: #dcfce7; color: #15803d; }
+
+.lg-spark-card.tone-amber {
+  background: linear-gradient(180deg, rgba(255, 251, 235, 0.94) 0%, rgba(255, 255, 255, 0.9) 82%);
+  border-color: rgba(253, 230, 138, 0.72);
+}
+.lg-spark-card.tone-amber .lg-spark-value { color: #d97706; }
+.lg-spark-card.tone-amber .lg-spark-icon { background: #fef3c7; color: #d97706; }
+
+.lg-spark-card.tone-rose {
+  background: linear-gradient(180deg, rgba(255, 241, 242, 0.94) 0%, rgba(255, 255, 255, 0.9) 82%);
+  border-color: rgba(254, 205, 211, 0.72);
+}
+.lg-spark-card.tone-rose .lg-spark-value { color: #dc2626; }
+.lg-spark-card.tone-rose .lg-spark-icon { background: #fee2e2; color: #dc2626; }
+
+.lg-spark-card.tone-blue {
+  background: linear-gradient(180deg, rgba(239, 246, 255, 0.94) 0%, rgba(255, 255, 255, 0.9) 82%);
+  border-color: rgba(191, 219, 254, 0.78);
+}
+.lg-spark-card.tone-blue .lg-spark-value { color: #044885; }
+.lg-spark-card.tone-blue .lg-spark-icon { background: #dbeafe; color: #044885; }
+
+.lg-spark-card.tone-indigo {
+  background: linear-gradient(180deg, rgba(245, 243, 255, 0.94) 0%, rgba(255, 255, 255, 0.9) 82%);
+  border-color: rgba(221, 214, 254, 0.76);
+}
+.lg-spark-card.tone-indigo .lg-spark-value { color: #6d28d9; }
+.lg-spark-card.tone-indigo .lg-spark-icon { background: #ede9fe; color: #6d28d9; }
+
+.lg-spark-card.tone-teal {
+  background: linear-gradient(180deg, rgba(240, 253, 250, 0.94) 0%, rgba(255, 255, 255, 0.9) 82%);
+  border-color: rgba(153, 246, 228, 0.72);
+}
+.lg-spark-card.tone-teal .lg-spark-value { color: #0f766e; }
+.lg-spark-card.tone-teal .lg-spark-icon { background: #ccfbf1; color: #0f766e; }
+
+/* ==========================================================================
+   TWO-COLUMN INTELLIGENCE DECK (Live Pulse + Density Bar Chart)
+   ========================================================================== */
+.lg-deck-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.lg-glass-card {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  border-radius: 20px;
+  padding: 18px 20px;
+  box-shadow: var(--lg-shadow);
+}
+
+.lg-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.lg-card-head-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lg-card-head h3 {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.lg-realtime-pill {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #e8f1fb;
+  color: #044885;
+}
+
+.lg-pulse-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.lg-pulse-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 13px;
+  background: rgba(248, 250, 252, 0.72);
+  border: 1px solid rgba(15, 23, 42, 0.055);
+  text-align: left;
+  transition: background 0.15s, border-color 0.15s, transform 0.12s;
+  min-width: 0;
+}
+
+.lg-pulse-item:hover {
+  background: #ffffff;
+  border-color: rgba(4, 72, 133, 0.22);
+  transform: translateY(-1px);
+}
+
+.lg-pulse-avatar {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.lg-pulse-status-dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+}
+
+.lg-pulse-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.lg-pulse-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lg-pulse-meta {
+  font-size: 11px;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 1px;
+}
+
+/* Density Bar Chart (mirrors Kredily Clock-In Density) */
+.lg-density-bars {
+  display: grid;
+  align-items: end;
+  gap: 8px;
+  height: 148px;
+  padding: 12px 4px 6px;
+}
+
+.lg-density-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  height: 100%;
+  min-width: 0;
+}
+
+.lg-density-val {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+.lg-density-bar {
+  width: 100%;
+  max-width: 32px;
+  min-height: 6px;
+  border-radius: 8px 8px 4px 4px;
+  background: linear-gradient(180deg, #0a63b8 0%, #044885 100%);
+  transition: height 0.25s ease, filter 0.15s;
+}
+
+.lg-density-bar.is-peak {
+  background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+}
+
+.lg-density-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.lg-density-footer {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(15, 23, 42, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 11px;
+  color: #64748b;
+}
+
+.lg-legend-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.lg-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+}
+
+.lg-legend-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+}
+
+/* ==========================================================================
+   GLOBAL LIQUID GLASS OVERRIDES FOR ALL EXISTING PANELS
+   (Survey, KPI, Fleet, Assets, HR, Operations Hub, Login & Modals)
+   ========================================================================== */
+
+/* Shared Buttons, Inputs, Cards & Modals */
+.btn-primary,
+.hr-btn,
+.fleet-topbar-actions button.fleet-primary-btn,
+.ast-nav button.active,
+.hr-tabs button[aria-selected="true"],
+.fleet-tabs button[aria-current="page"],
+.kpi-app-nav button[aria-current="page"] {
+  background: linear-gradient(135deg, #044885 0%, #0a63b8 100%) !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+  box-shadow: 0 4px 14px rgba(4, 72, 133, 0.22);
+}
+
+.btn-primary:hover,
+.hr-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.btn-secondary,
+.hr-btn-secondary {
+  background: rgba(255, 255, 255, 0.9) !important;
+  color: #1e293b !important;
+  border: 1px solid rgba(15, 23, 42, 0.09) !important;
+}
+
+.btn-secondary:hover,
+.hr-btn-secondary:hover:not(:disabled) {
+  background: #ffffff !important;
+  border-color: rgba(4, 72, 133, 0.3) !important;
+  color: #044885 !important;
+}
+
+/* Keep semantic vibrant status buttons intact */
+.hr-btn.hr-st-present {
+  background: linear-gradient(180deg, #19b353 0%, #16a34a 100%) !important;
+  box-shadow: 0 2px 8px rgba(22, 163, 74, 0.24) !important;
+}
+.hr-btn.hr-st-absent {
+  background: linear-gradient(180deg, #f44d4d 0%, #ef4444 100%) !important;
+  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.24) !important;
+}
+.hr-btn.hr-st-friday {
+  background: linear-gradient(180deg, #f2b705 0%, #eab308 100%) !important;
+  box-shadow: 0 2px 8px rgba(234, 179, 8, 0.26) !important;
+}
+.hr-btn.hr-st-holiday {
+  background: linear-gradient(180deg, #fb7d24 0%, #f97316 100%) !important;
+  box-shadow: 0 2px 8px rgba(249, 115, 22, 0.24) !important;
+}
+.hr-btn.hr-btn-danger {
+  background: #fee2e2 !important;
+  color: #dc2626 !important;
+  border: 1px solid #fecaca !important;
+  box-shadow: none !important;
+}
+
+input,
+select,
+textarea {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(15, 23, 42, 0.11);
+  border-radius: 12px;
+  color: #0f172a;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: #044885;
+  box-shadow: 0 0 0 3px rgba(4, 72, 133, 0.11);
+}
+
+/* Glass Cards across HR, KPI, Fleet, Assets, Survey */
+.hr-card,
+.hr-stat-card,
+.hr-table-wrap,
+.ast-card,
+.ast-stat,
+.fleet-panel,
+.fleet-kpi-card,
+.kpi-app-header,
+.kpi-app-nav,
+.kpi-filter-panel,
+.kpi-scorecard,
+.kpi-weekly,
+.kpi-activity-panel,
+.kpi-report-list,
+.panel,
+.stat-card,
+.top-tools,
+.sidebar > div {
+  background: rgba(255, 255, 255, 0.86) !important;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.92) !important;
+  box-shadow: var(--lg-shadow) !important;
+}
+
+.hr-shell,
+.ast-shell,
+.kpi-app {
+  background: transparent !important;
+}
+
+.hr-watermark {
+  opacity: 0.035;
+}
+
+/* Tables */
+.hr-table th,
+.ast-table th,
+.kpi-report-list th,
+table th {
+  background: #f1f5fb !important;
+  color: #475569 !important;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.07) !important;
+}
+
+.hr-table td,
+.ast-table td,
+.kpi-report-list td,
+table td {
+  border-bottom: 1px solid rgba(15, 23, 42, 0.055) !important;
+  color: #334155;
+}
+
+tbody tr:hover {
+  background: rgba(4, 72, 133, 0.03) !important;
+}
+
+/* KPI Panel #044885 Liquid Glass Accents */
+.kpi-app {
+  --kpi-burgundy: #044885;
+  --kpi-gold: #0a63b8;
+  --kpi-line: rgba(15, 23, 42, 0.08);
+}
+
+.kpi-scorecard > header {
+  background: linear-gradient(135deg, rgba(4, 72, 133, 0.08) 0%, rgba(14, 116, 214, 0.05) 100%) !important;
+  border-bottom: 1px solid rgba(4, 72, 133, 0.09) !important;
+}
+
+.kpi-scorecard > header > b {
+  background: linear-gradient(135deg, #044885 0%, #0a63b8 100%) !important;
+  border-radius: 10px !important;
+}
+
+.kpi-overall > header {
+  background: linear-gradient(135deg, #044885 0%, #0d69bd 100%) !important;
+}
+
+.kpi-overall .kpi-gauge-large > span {
+  background: #044885 !important;
+}
+
+.kpi-gauge {
+  background: conic-gradient(#044885 var(--progress), #dbeafe 0) !important;
+}
+
+.kpi-gauge-large {
+  background: conic-gradient(#38bdf8 var(--progress), rgba(255, 255, 255, 0.28) 0) !important;
+}
+
+.kpi-weekly thead th {
+  background: #044885 !important;
+  color: #ffffff !important;
+}
+
+.kpi-weekly tbody th {
+  background: #eaf2fb !important;
+  color: #044885 !important;
+}
+
+.kpi-operation-grid > div,
+.kpi-detail-grid > div {
+  background: #f1f6fd !important;
+  border: 1px solid rgba(4, 72, 133, 0.09) !important;
+}
+
+.kpi-mode-tabs button[aria-selected="true"] {
+  background: rgba(4, 72, 133, 0.1) !important;
+  border-color: rgba(4, 72, 133, 0.2) !important;
+  color: #044885 !important;
+}
+
+.kpi-account button {
+  background: #eef4fb !important;
+  color: #044885 !important;
+}
+
+/* Assets Topbar & Nav */
+.ast-topbar {
+  background: rgba(255, 255, 255, 0.82) !important;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.07) !important;
+}
+
+.ast-brand-icon {
+  background: linear-gradient(135deg, #044885 0%, #0d69bd 100%) !important;
+  box-shadow: 0 5px 14px rgba(4, 72, 133, 0.25);
+}
+
+.ast-nav {
+  background: #eef4fb !important;
+  border: 1px solid rgba(4, 72, 133, 0.1) !important;
+}
+
+/* Survey / Workspace Liquid Glass Overrides */
+.brand {
+  background: linear-gradient(135deg, #044885 0%, #0b64b8 100%) !important;
+}
+
+.panel-brand {
+  background: rgba(255, 255, 255, 0.9) !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+}
+
+.sidebar nav button.active {
+  background: rgba(4, 72, 133, 0.1) !important;
+  color: #044885 !important;
+  font-weight: 700;
+}
+
+.sidebar nav button.active .nav-dot {
+  background: #044885 !important;
+}
+
+.avatar {
+  background: rgba(4, 72, 133, 0.12) !important;
+  color: #044885 !important;
+}
+
+.waste-module {
+  background: linear-gradient(135deg, #044885 0%, #0c65b8 100%) !important;
+  color: #ffffff !important;
+}
+
+.waste-module .module-icon {
+  background: rgba(255, 255, 255, 0.2) !important;
+  color: #ffffff !important;
+}
+
+.waste-module .pill {
+  background: rgba(255, 255, 255, 0.18) !important;
+  color: #ffffff !important;
+}
+
+.waste-module .module-copy p {
+  color: rgba(255, 255, 255, 0.85) !important;
+}
+
+.waste-module footer .btn-primary {
+  background: #ffffff !important;
+  color: #044885 !important;
+}
+
+.facility-module {
+  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%) !important;
+  border: 1px solid rgba(4, 72, 133, 0.16) !important;
+}
+
+.facility-module .module-icon {
+  background: #044885 !important;
+  color: #ffffff !important;
+}
+
+.facility-module .pill {
+  background: rgba(4, 72, 133, 0.12) !important;
+  color: #044885 !important;
+}
+
+.facility-module .module-copy h2 {
+  color: #0f172a !important;
+}
+
+.facility-module .module-copy p {
+  color: #475569 !important;
+}
+
+.facility-module footer .btn-primary {
+  background: linear-gradient(135deg, #044885 0%, #0c65b8 100%) !important;
+  color: #ffffff !important;
+}
+
+.facility-module footer .btn-ghost {
+  color: #044885 !important;
+  border-color: rgba(4, 72, 133, 0.25) !important;
+}
+
+/* Login Pages (#044885 Liquid Glass) */
+.hr-login-page,
+.pin-login {
+  background: transparent !important;
+}
+
+.hr-login-card,
+.pin-card,
+.login-card {
+  background: rgba(255, 255, 255, 0.9) !important;
+  backdrop-filter: blur(22px);
+  border: 1px solid rgba(255, 255, 255, 0.95) !important;
+  box-shadow: 0 20px 52px rgba(4, 72, 133, 0.1) !important;
+}
+
+.login-story {
+  background: linear-gradient(145deg, #033564 0%, #044885 55%, #0c65b8 100%) !important;
+}
+
+.pin-lock,
+.login-icon,
+.export-symbol {
+  background: rgba(4, 72, 133, 0.1) !important;
+  color: #044885 !important;
+}
+
+.pin-brand,
+.pin-brand > svg {
+  color: #044885 !important;
+}
+
+/* Operations Hub Liquid Glass */
+.operations-hub {
+  background: transparent !important;
+  color: #0f172a !important;
+  max-width: 1480px !important;
+}
+
+.hub-header {
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
+}
+
+.hub-intro em {
+  color: #044885 !important;
+}
+
+.hub-card {
+  background: rgba(255, 255, 255, 0.86) !important;
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.95) !important;
+  box-shadow: 0 10px 30px rgba(4, 72, 133, 0.065) !important;
+}
+
+.hub-card-active:hover {
+  border-color: rgba(4, 72, 133, 0.35) !important;
+  box-shadow: 0 20px 44px rgba(4, 72, 133, 0.14) !important;
+}
+
+.hub-icon {
+  background: rgba(4, 72, 133, 0.09) !important;
+  border-color: rgba(4, 72, 133, 0.14) !important;
+  color: #044885 !important;
+}
+
+.hub-open {
+  background: linear-gradient(135deg, #044885 0%, #0c64b6 100%) !important;
+  color: #ffffff !important;
+}
+
+.hub-clock {
+  background: rgba(255, 255, 255, 0.9) !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  color: #044885 !important;
+  box-shadow: 0 4px 16px rgba(4, 72, 133, 0.07) !important;
+}
+
+.hub-status {
+  background: rgba(255, 255, 255, 0.92) !important;
+  color: #044885 !important;
+}
+
+.hub-status > span {
+  background: #16a34a !important;
+}
+
+/* Mobile Slide-Over Drawer for LgShell */
+.lg-drawer-backdrop {
+  display: none;
+}
+
+@media (max-width: 1280px) {
+  .lg-spark-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .lg-pulse-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1080px) {
+  .lg-shell {
+    grid-template-columns: 1fr;
+  }
+  .lg-sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 268px;
+    transform: translateX(-105%);
+    transition: transform 0.22s ease;
+    z-index: 80;
+    background: rgba(255, 255, 255, 0.97);
+    box-shadow: 16px 0 48px rgba(4, 72, 133, 0.16);
+  }
+  .lg-sidebar.is-open {
+    transform: translateX(0);
+  }
+  .lg-drawer-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.36);
+    backdrop-filter: blur(4px);
+    z-index: 75;
+  }
+  .lg-menu-btn {
+    display: grid;
+  }
+  .lg-hero {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .lg-hero-clock {
+    text-align: left;
+    padding: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .lg-hero-rings {
+    justify-content: flex-start;
+  }
+  .lg-deck-grid {
+    grid-template-columns: 1fr;
+  }
+  .lg-loc-pill {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .lg-topbar {
+    padding: 8px 12px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .lg-search-box {
+    display: none;
+  }
+  .lg-panel-switcher {
+    order: 3;
+    flex-basis: 100%;
+    justify-content: space-between;
+  }
+  .lg-stage {
+    padding: 12px 12px 28px;
+    gap: 12px;
+  }
+  .lg-hero {
+    padding: 16px;
+    border-radius: 18px;
+  }
+  .lg-spark-grid,
+  .lg-spark-grid.cols-4,
+  .lg-spark-grid.cols-5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .lg-pulse-grid {
+    grid-template-columns: 1fr;
+  }
+  .lg-ring-wrap,
+  .lg-ring-wrap svg {
+    width: 60px;
+    height: 60px;
+  }
+  .lg-glass-card {
+    padding: 14px;
+    border-radius: 16px;
+  }
+}
+
+@media print {
+  .lg-sidebar,
+  .lg-topbar,
+  .lg-drawer-backdrop,
+  .lg-page-actions,
+  .lg-subtabs {
+    display: none !important;
+  }
+  .lg-shell {
+    display: block !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+}
