@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ADVACON Smart Operations</string>
+    <string name="perm_header_title">الصلاحيات المطلوبة لتشغيل التطبيق\nRequired App Permissions</string>
+    <string name="perm_header_subtitle">لاستخدام تطبيق ADVACON Smart Operations، يجب منح صلاحيات الموقع والتخزين والكاميرا والإشعارات. لن يفتح التطبيق في حال رفض أي صلاحية.\nTo use ADVACON Smart Operations, you must grant Location, Storage, Camera, and Notifications access.</string>
+    <string name="perm_location_title">الموقع الجغرافي | Location Access</string>
+    <string name="perm_location_desc">تحديد مواقع المشاريع والمسح الميداني • Field GPS verification &amp; survey coordinates</string>
+    <string name="perm_storage_title">التخزين والملفات | Storage &amp; Files</string>
+    <string name="perm_storage_desc">تحميل ورفع ملفات الإكسل والـ PDF والصور • Download &amp; upload Excel, PDF, QR &amp; photos</string>
+    <string name="perm_camera_title">الكاميرا | Camera Access</string>
+    <string name="perm_camera_desc">التقاط صور المواقع ومسح رموز QR للأصول • Capture site photos &amp; scan asset QR codes</string>
+    <string name="perm_notif_title">الإشعارات | Notifications</string>
+    <string name="perm_notif_desc">تنبيهات الحضور (8:30 ص) ومؤشرات الأداء (4:00 م) • 8:30 AM Timesheet &amp; 4:00 PM Daily KPIs</string>
+    <string name="perm_status_granted">ممنوح ✓ | Granted</string>
+    <string name="perm_status_required">مطلوب • Required</string>
+    <string name="perm_btn_grant">منح جميع الصلاحيات | Grant All Permissions</string>
+    <string name="perm_btn_settings">فتح إعدادات التطبيق | Open App Settings</string>
+    <string name="perm_toast_settings">يرجى تفعيل جميع الصلاحيات المطلوبة من الإعدادات | Please enable all required permissions in Settings</string>
+
+    <string name="offline_title">لا يوجد اتصال بالإنترنت\nNo Internet Connection</string>
+    <string name="offline_subtitle">يرجى التحقق من اتصال الواي فاي أو بيانات الهاتف والمحاولة مرة أخرى.\nPlease check your Wi-Fi or mobile data connection and try again.</string>
+    <string name="offline_retry">إعادة المحاولة | Retry Connection</string>
+
+    <string name="file_chooser_title">رفع ملف أو صورة | Upload File or Photo</string>
+    <string name="share_chooser_title">مشاركة عبر | Share via</string>
+    <string name="download_started">جاري تنزيل الملف… | Downloading file…</string>
+    <string name="download_saved_title">تم تنزيل الملف | File Downloaded</string>
+    <string name="download_btn_share">مشاركة | Share to Apps</string>
+    <string name="download_btn_open">فتح | Open File</string>
+    <string name="download_btn_close">إغلاق | Close</string>
+    <string name="download_failed">تعذر تنزيل الملف | Download failed</string>
+
+    <string name="quick_share_title">مشاركة لوحة التحكم | Share Dashboard</string>
+    <string name="quick_share_screenshot">مشاركة صورة الشاشة (واتساب / التطبيقات) | Share Screen Image</string>
+    <string name="quick_share_link">مشاركة رابط الصفحة | Share Current Page Link</string>
+
+    <string name="notif_channel_name">تذكيرات العمليات اليومية | Daily Operations Reminders</string>
+    <string name="notif_channel_desc">تنبيهات يومية لرفع التايم شيت (8:30 صباحاً) ومؤشرات الأداء اليومية (4:00 مساءً)</string>
+    <string name="notif_timesheet_title">تذكير الحضور | Attendance Reminder (8:30 AM)</string>
+    <string name="notif_timesheet_body">Please Upload your Timesheet\nيرجى رفع كشف الحضور والانصراف (التايم شيت)</string>
+    <string name="notif_kpi_title">تذكير مؤشرات الأداء | Daily KPIs Reminder (4:00 PM)</string>
+    <string name="notif_kpi_body">please upload your daily KPIs\nيرجى رفع بيانات مؤشرات الأداء اليومية (KPIs)</string>
+</resources>

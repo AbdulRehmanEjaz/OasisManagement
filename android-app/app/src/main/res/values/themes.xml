@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Base.Theme.AdvaconSmart" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="colorPrimary">@color/advacon_primary</item>
+        <item name="colorPrimaryVariant">@color/advacon_primary_dark</item>
+        <item name="colorOnPrimary">@color/advacon_white</item>
+        <item name="colorSecondary">@color/advacon_emerald</item>
+        <item name="colorOnSecondary">@color/advacon_white</item>
+        <item name="android:windowBackground">@color/advacon_white</item>
+        <item name="android:statusBarColor">@color/advacon_white</item>
+        <item name="android:navigationBarColor">@color/advacon_white</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+    <style name="Theme.AdvaconSmart" parent="Base.Theme.AdvaconSmart" />
+</resources>

@@ -11,3 +11,9 @@ playwright-output/
 .wrangler/
 .dev.vars*
 worker-configuration.d.ts
+android-app/.gradle/
+android-app/build/
+android-app/app/build/
+android-app/local.properties
+*.jks
+*.keystore

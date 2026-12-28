@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#FFFFFF</color>
+    <color name="advacon_primary">#044885</color>
+    <color name="advacon_primary_dark">#033666</color>
+    <color name="advacon_primary_soft">#E8F1FB</color>
+    <color name="advacon_bg">#F4F8FD</color>
+    <color name="advacon_white">#FFFFFF</color>
+    <color name="advacon_emerald">#109B67</color>
+    <color name="advacon_emerald_soft">#E7F7F0</color>
+    <color name="advacon_amber">#D97706</color>
+    <color name="advacon_amber_soft">#FEF3C7</color>
+    <color name="advacon_danger">#DC2626</color>
+    <color name="advacon_text">#0F172A</color>
+    <color name="advacon_muted">#5B6B82</color>
+    <color name="advacon_border">#DCE6F2</color>
+</resources>
