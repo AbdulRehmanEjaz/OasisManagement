@@ -21,11 +21,11 @@
 }
 
 /* Status pills & badges — Green Present, Red Absent, Yellow Friday, Orange Vacation */
-.hr-st-present { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
-.hr-st-absent { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
-.hr-st-friday { background: #fef9c3; color: #a16207; border: 1px solid #fde047; }
-.hr-st-holiday { background: #ffedd5; color: #c2410c; border: 1px solid #fdba74; }
-.hr-st-unmarked { background: #f3f4f6; color: #4b5563; border: 1px solid #d1d5db; }
+.hr-st-present, .hr-card.hr-st-present { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+.hr-st-absent, .hr-card.hr-st-absent { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+.hr-st-friday, .hr-card.hr-st-friday { background: #fef9c3; color: #a16207; border: 1px solid #fde047; }
+.hr-st-holiday, .hr-card.hr-st-holiday { background: #ffedd5; color: #c2410c; border: 1px solid #fdba74; }
+.hr-st-unmarked, .hr-card.hr-st-unmarked { background: #f3f4f6; color: #4b5563; border: 1px solid #d1d5db; }
 .hr-pill-active { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
 .hr-pill-inactive { background: #fef9c3; color: #a16207; border: 1px solid #fde047; }
 
@@ -144,21 +144,60 @@
   font-size: 12px;
 }
 
-.hr-att-btn {
-  min-width: 38px;
-  height: 34px;
-  border-radius: 10px;
-  font-size: 12px;
-  font-weight: 800;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--ink);
-  transition: all 0.12s;
+/* Vibrant solid status buttons (Old Dashboard palette) */
+.hr-btn.hr-st-present {
+  background: linear-gradient(180deg, #19b353 0%, #16a34a 100%);
+  color: #ffffff;
+  border-color: #15803d;
+  box-shadow: 0 2px 8px rgba(22, 163, 74, 0.24);
 }
-.hr-att-btn.active-present { background: #16a34a; color: #fff; border-color: #15803d; }
-.hr-att-btn.active-absent { background: #dc2626; color: #fff; border-color: #b91c1c; }
-.hr-att-btn.active-friday_holiday { background: #eab308; color: #fff; border-color: #ca8a04; }
-.hr-att-btn.active-national_holiday { background: #ea580c; color: #fff; border-color: #c2410c; }
+.hr-btn.hr-st-absent {
+  background: linear-gradient(180deg, #f44d4d 0%, #ef4444 100%);
+  color: #ffffff;
+  border-color: #dc2626;
+  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.24);
+}
+.hr-btn.hr-st-friday {
+  background: linear-gradient(180deg, #f2b705 0%, #eab308 100%);
+  color: #ffffff;
+  border-color: #ca8a04;
+  box-shadow: 0 2px 8px rgba(234, 179, 8, 0.26);
+}
+.hr-btn.hr-st-holiday {
+  background: linear-gradient(180deg, #fb7d24 0%, #f97316 100%);
+  color: #ffffff;
+  border-color: #ea580c;
+  box-shadow: 0 2px 8px rgba(249, 115, 22, 0.24);
+}
+
+.hr-att-btn {
+  min-width: 34px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 12.5px;
+  font-weight: 800;
+  border: 1.6px solid var(--line);
+  background: #ffffff;
+  color: var(--ink);
+  display: inline-grid;
+  place-items: center;
+  transition: transform 0.1s, background 0.12s, color 0.12s, box-shadow 0.12s;
+}
+.hr-att-btn:active:not(:disabled) { transform: scale(0.9); }
+.hr-att-btn.st-present { border-color: #4ade80; color: #16a34a; }
+.hr-att-btn.st-absent { border-color: #f87171; color: #ef4444; }
+.hr-att-btn.st-friday_holiday { border-color: #facc15; color: #d97706; }
+.hr-att-btn.st-national_holiday { border-color: #fb923c; color: #f97316; }
+.hr-att-btn.st-present:hover:not(:disabled):not(.active-present) { background: #f0fdf4; border-color: #16a34a; }
+.hr-att-btn.st-absent:hover:not(:disabled):not(.active-absent) { background: #fef2f2; border-color: #ef4444; }
+.hr-att-btn.st-friday_holiday:hover:not(:disabled):not(.active-friday_holiday) { background: #fefce8; border-color: #eab308; }
+.hr-att-btn.st-national_holiday:hover:not(:disabled):not(.active-national_holiday) { background: #fff7ed; border-color: #f97316; }
+.hr-att-btn.active-present { background: #16a34a; color: #fff; border-color: #16a34a; box-shadow: 0 3px 8px rgba(22, 163, 74, 0.32); }
+.hr-att-btn.active-absent { background: #ef4444; color: #fff; border-color: #ef4444; box-shadow: 0 3px 8px rgba(239, 68, 68, 0.32); }
+.hr-att-btn.active-friday_holiday { background: #eab308; color: #fff; border-color: #eab308; box-shadow: 0 3px 8px rgba(234, 179, 8, 0.34); }
+.hr-att-btn.active-national_holiday { background: #f97316; color: #fff; border-color: #f97316; box-shadow: 0 3px 8px rgba(249, 115, 22, 0.32); }
 
 .hr-table-wrap {
   overflow-x: auto;
@@ -307,12 +346,704 @@
 }
 
 @media (max-width: 1024px) {
-  .hr-grid-4, .hr-grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hr-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .hr-grid-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
   .hr-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hr-grid-2 { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
-  .hr-grid-4, .hr-grid-5, .hr-grid-3 { grid-template-columns: 1fr; }
+  .hr-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .hr-grid-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .hr-grid-3 { grid-template-columns: 1fr; }
+  .hr-toast {
+    bottom: 82px;
+    left: 12px;
+    right: 12px;
+    text-align: center;
+  }
+}
+@media (max-width: 390px) {
+  .hr-grid-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* ==========================================================================
+   Mobile-First Mark Attendance Experience (Supervisor & Admin Attendance)
+   ========================================================================== */
+.hr-sup-page {
+  min-height: 100dvh;
+  background: linear-gradient(180deg, #f3f6fc 0%, #eef2fa 100%);
+  color: #0f172a;
+  font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Tahoma, Arial, sans-serif;
+  overflow-x: clip;
+}
+
+.hr-sup-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid #e2e8f0;
+  box-shadow: 0 1px 6px rgba(15, 23, 42, 0.035);
+}
+
+.hr-sup-topbar-inner {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 11px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.hr-sup-title-group {
+  min-width: 0;
+  flex: 1;
+}
+
+.hr-sup-title {
+  font-size: clamp(15.5px, 4.2vw, 20px);
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.3px;
+  line-height: 1.22;
+  margin: 0;
+}
+
+.hr-sup-subtitle {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 7px;
+  margin-top: 3px;
+  font-size: 12px;
+  color: #64748b;
+  line-height: 1.3;
+}
+
+.hr-sup-project-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  font-size: 11px;
+  font-weight: 700;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hr-sup-fri-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #fef9c3;
+  border: 1px solid #fde047;
+  color: #a16207;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.hr-sup-logout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 13px;
+  min-height: 36px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #dbe2ee;
+  color: #1e293b;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+}
+.hr-sup-logout:hover {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+.hr-sup-logout:active {
+  transform: scale(0.97);
+}
+
+.hr-sup-container {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 12px 12px 104px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+/* Mode switch tabs (only rendered when equipment exists) */
+.hr-sup-mode-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #e2e8f0;
+}
+.hr-sup-mode-switch button {
+  min-height: 36px;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  background: transparent;
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+}
+.hr-sup-mode-switch button[aria-selected="true"] {
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+}
+
+/* 4-column compact summary row — stays 4-across even on mobile! */
+.hr-sup-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.hr-sup-stat {
+  background: #ffffff;
+  border: 1.5px solid #e6ecf5;
+  border-radius: 16px;
+  padding: 10px 4px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.12s, border-color 0.15s, box-shadow 0.15s;
+}
+.hr-sup-stat:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+}
+.hr-sup-stat:active {
+  transform: scale(0.97);
+}
+.hr-sup-stat.is-present .hr-sup-stat-num { color: #16a34a; }
+.hr-sup-stat.is-absent .hr-sup-stat-num { color: #ef4444; }
+.hr-sup-stat.is-unmarked .hr-sup-stat-num { color: #64748b; }
+.hr-sup-stat.is-total .hr-sup-stat-num { color: #0369a1; }
+.hr-sup-stat.is-friday .hr-sup-stat-num { color: #ca8a04; }
+.hr-sup-stat.is-holiday .hr-sup-stat-num { color: #ea580c; }
+
+.hr-sup-stat.is-present.is-selected { border-color: #22c55e; background: #f0fdf4; box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.15); }
+.hr-sup-stat.is-absent.is-selected { border-color: #ef4444; background: #fef2f2; box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.15); }
+.hr-sup-stat.is-unmarked.is-selected { border-color: #64748b; background: #f8fafc; box-shadow: 0 0 0 2px rgba(100, 116, 139, 0.16); }
+.hr-sup-stat.is-friday.is-selected { border-color: #eab308; background: #fefce8; box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.18); }
+.hr-sup-stat.is-holiday.is-selected { border-color: #f97316; background: #fff7ed; box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.18); }
+
+.hr-sup-stat-num {
+  font-size: clamp(20px, 5.4vw, 26px);
+  font-weight: 800;
+  line-height: 1.08;
+  font-variant-numeric: tabular-nums;
+}
+.hr-sup-stat-en {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+  line-height: 1.2;
+  margin-top: 2px;
+}
+.hr-sup-stat-ar {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+  line-height: 1.25;
+}
+
+/* Extra breakdown strip when Friday or Vacation counts exist or filter is active */
+.hr-sup-extra-pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.hr-sup-mini-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: transform 0.1s, box-shadow 0.12s;
+}
+.hr-sup-mini-pill.friday {
+  background: #fef9c3;
+  color: #a16207;
+  border-color: #fde047;
+}
+.hr-sup-mini-pill.holiday {
+  background: #ffedd5;
+  color: #c2410c;
+  border-color: #fdba74;
+}
+.hr-sup-mini-pill.active-filter {
+  background: #e0f2fe;
+  color: #0369a1;
+  border-color: #7dd3fc;
+}
+.hr-sup-mini-pill.is-selected {
+  box-shadow: 0 0 0 2px currentColor;
+}
+
+/* Bulk Action Buttons (Old Dashboard vibrant pill row + Unmark All bar) */
+.hr-sup-bulk-section {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.hr-sup-bulk-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+.hr-sup-bulk-grid.cols-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.hr-bulk-pill {
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 5px;
+  min-height: 46px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  color: #ffffff;
+  text-align: center;
+  transition: filter 0.15s, transform 0.1s, box-shadow 0.15s;
+}
+.hr-bulk-pill:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+.hr-bulk-pill:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.hr-bulk-pill .ar {
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.hr-bulk-pill .en {
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.15;
+  opacity: 0.96;
+  white-space: nowrap;
+}
+
+.hr-bulk-present {
+  background: linear-gradient(180deg, #19b353 0%, #16a34a 100%);
+  box-shadow: 0 3px 10px rgba(22, 163, 74, 0.25);
+}
+.hr-bulk-absent {
+  background: linear-gradient(180deg, #f44d4d 0%, #ef4444 100%);
+  box-shadow: 0 3px 10px rgba(239, 68, 68, 0.25);
+}
+.hr-bulk-friday {
+  background: linear-gradient(180deg, #f4bb07 0%, #eab308 100%);
+  box-shadow: 0 3px 10px rgba(234, 179, 8, 0.27);
+}
+.hr-bulk-holiday {
+  background: linear-gradient(180deg, #fb7d24 0%, #f97316 100%);
+  box-shadow: 0 3px 10px rgba(249, 115, 22, 0.25);
+}
+
+.hr-unmark-bar {
+  width: 100%;
+  min-height: 35px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid #dce3ee;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.hr-unmark-bar:hover:not(:disabled) {
+  background: #ffffff;
+  color: #dc2626;
+  border-color: #fca5a5;
+}
+
+/* Pill Search Input */
+.hr-att-search-pill {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: #ffffff;
+  border: 1px solid #dce3ee;
+  border-radius: 999px;
+  padding: 0 14px;
+  min-height: 44px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.025);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.hr-att-search-pill:focus-within {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+}
+.hr-att-search-pill svg {
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+.hr-att-search-pill input {
+  border: 0 !important;
+  background: transparent !important;
+  padding: 8px 0 !important;
+  min-height: 42px !important;
+  font-size: 16px !important;
+  color: #0f172a !important;
+  outline: none !important;
+  flex: 1;
+  min-width: 0;
+}
+.hr-att-search-pill input::placeholder {
+  color: #94a3b8;
+  font-size: 13.5px;
+}
+.hr-att-search-clear {
+  width: 24px;
+  height: 24px;
+  min-height: 24px;
+  border-radius: 50%;
+  padding: 0;
+  background: #f1f5f9;
+  color: #64748b;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.hr-att-search-clear:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+/* Worker / Equipment Attendance Cards */
+.hr-att-cards-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 9px;
+}
+
+.hr-worker-card {
+  background: #ffffff;
+  border: 1px solid #e6ecf5;
+  border-radius: 18px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+.hr-worker-card.is-clickable {
+  cursor: pointer;
+}
+.hr-worker-card.is-clickable:hover {
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+}
+.hr-worker-card.marked-present {
+  border-color: #bbf7d0;
+  background: linear-gradient(90deg, #f0fdf4 0%, #ffffff 34%);
+}
+.hr-worker-card.marked-absent {
+  border-color: #fecaca;
+  background: linear-gradient(90deg, #fef2f2 0%, #ffffff 34%);
+}
+.hr-worker-card.marked-friday_holiday {
+  border-color: #fef08a;
+  background: linear-gradient(90deg, #fefce8 0%, #ffffff 34%);
+}
+.hr-worker-card.marked-national_holiday {
+  border-color: #fed7aa;
+  background: linear-gradient(90deg, #fff7ed 0%, #ffffff 34%);
+}
+
+.hr-worker-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.hr-worker-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #e0f2fe;
+  color: #0369a1;
+  font-size: 14px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  text-transform: uppercase;
+  transition: background 0.15s, color 0.15s;
+}
+.hr-worker-card.marked-present .hr-worker-avatar { background: #dcfce7; color: #15803d; }
+.hr-worker-card.marked-absent .hr-worker-avatar { background: #fee2e2; color: #b91c1c; }
+.hr-worker-card.marked-friday_holiday .hr-worker-avatar { background: #fef9c3; color: #a16207; }
+.hr-worker-card.marked-national_holiday .hr-worker-avatar { background: #ffedd5; color: #c2410c; }
+
+.hr-worker-meta {
+  min-width: 0;
+  flex: 1;
+}
+.hr-worker-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.hr-worker-sub {
+  font-size: 12px;
+  color: #64748b;
+  line-height: 1.28;
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 2x2 Circular P / A / F / V Buttons Grid (Matches Old Dashboard) */
+.hr-pafv-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 34px);
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.hr-pafv-btn {
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  border-radius: 50%;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  font-size: 12.5px;
+  font-weight: 800;
+  background: #ffffff;
+  user-select: none;
+  transition: transform 0.1s, background 0.12s, color 0.12s, border-color 0.12s, box-shadow 0.12s;
+}
+.hr-pafv-btn:active:not(:disabled) {
+  transform: scale(0.89);
+}
+.hr-pafv-btn.st-present {
+  border: 1.6px solid #4ade80;
+  color: #16a34a;
+}
+.hr-pafv-btn.st-absent {
+  border: 1.6px solid #f87171;
+  color: #ef4444;
+}
+.hr-pafv-btn.st-friday_holiday {
+  border: 1.6px solid #facc15;
+  color: #d97706;
+}
+.hr-pafv-btn.st-national_holiday {
+  border: 1.6px solid #fb923c;
+  color: #f97316;
+}
+.hr-pafv-btn.st-present:hover:not(:disabled):not(.is-active) { background: #f0fdf4; border-color: #16a34a; }
+.hr-pafv-btn.st-absent:hover:not(:disabled):not(.is-active) { background: #fef2f2; border-color: #ef4444; }
+.hr-pafv-btn.st-friday_holiday:hover:not(:disabled):not(.is-active) { background: #fefce8; border-color: #eab308; }
+.hr-pafv-btn.st-national_holiday:hover:not(:disabled):not(.is-active) { background: #fff7ed; border-color: #f97316; }
+
+.hr-pafv-btn.st-present.is-active {
+  background: #16a34a;
+  border-color: #16a34a;
+  color: #ffffff;
+  box-shadow: 0 3px 8px rgba(22, 163, 74, 0.34);
+}
+.hr-pafv-btn.st-absent.is-active {
+  background: #ef4444;
+  border-color: #ef4444;
+  color: #ffffff;
+  box-shadow: 0 3px 8px rgba(239, 68, 68, 0.34);
+}
+.hr-pafv-btn.st-friday_holiday.is-active {
+  background: #eab308;
+  border-color: #eab308;
+  color: #ffffff;
+  box-shadow: 0 3px 8px rgba(234, 179, 8, 0.36);
+}
+.hr-pafv-btn.st-national_holiday.is-active {
+  background: #f97316;
+  border-color: #f97316;
+  color: #ffffff;
+  box-shadow: 0 3px 8px rgba(249, 115, 22, 0.34);
+}
+
+/* Sticky Mobile Bottom Submit Bar */
+.hr-sup-submit-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 35;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 1px solid #e2e8f0;
+  padding: 10px 12px max(10px, env(safe-area-inset-bottom));
+  box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
+}
+.hr-sup-submit-inner {
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.hr-sup-progress-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 96px;
+}
+.hr-sup-progress-text {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #475569;
+  white-space: nowrap;
+}
+.hr-sup-progress-track {
+  height: 6px;
+  width: 100%;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.hr-sup-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #16a34a 0%, #22c55e 100%);
+  border-radius: 999px;
+  transition: width 0.2s ease;
+}
+.hr-sup-submit-btn {
+  flex: 1;
+  min-height: 46px;
+  border-radius: 999px;
+  padding: 10px 18px;
+  font-size: 14px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  background: linear-gradient(180deg, #19b353 0%, #16a34a 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.28);
+  transition: filter 0.15s, transform 0.1s, background 0.15s;
+}
+.hr-sup-submit-btn.is-pending {
+  background: #64748b;
+  box-shadow: none;
+}
+.hr-sup-submit-btn:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+.hr-sup-submit-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* Admin Attendance Filter Grid on Mobile */
+.hr-admin-att-filters {
+  display: grid;
+  grid-template-columns: 1.6fr repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  align-items: center;
+}
+
+@media (min-width: 640px) {
+  .hr-sup-topbar-inner { padding: 14px 20px; }
+  .hr-sup-container { padding: 18px 20px 110px; gap: 14px; }
+  .hr-sup-stats { gap: 12px; }
+  .hr-sup-stat { padding: 14px 10px; border-radius: 18px; }
+  .hr-sup-bulk-grid { gap: 10px; }
+  .hr-bulk-pill { min-height: 50px; padding: 8px 12px; }
+  .hr-bulk-pill .ar { font-size: 13.5px; }
+  .hr-bulk-pill .en { font-size: 11px; }
+  .hr-worker-card { padding: 12px 16px; }
+  .hr-worker-avatar { width: 42px; height: 42px; font-size: 15px; }
+  .hr-worker-name { font-size: 14.5px; }
+  .hr-pafv-grid { grid-template-columns: repeat(2, 36px); gap: 6px; }
+  .hr-pafv-btn { width: 36px; height: 36px; min-height: 36px; font-size: 13px; }
+}
+
+@media (min-width: 768px) {
+  .hr-att-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+@media (max-width: 768px) {
+  .hr-admin-att-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .hr-admin-att-filters .hr-att-search-pill {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 350px) {
+  .hr-sup-bulk-grid:not(.cols-2) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hr-sup-logout span.ar-logout {
+    display: none;
+  }
 }
 
 @media print {

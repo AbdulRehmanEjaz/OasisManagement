@@ -120,15 +120,34 @@ export async function DELETE(req: NextRequest) {
     const mode = sp.get("mode");
 
     if (profile.role === "supervisor") {
-      // Supervisors can only unmark their own today's unlocked record if toggling
+      // Supervisors can only unmark their own today's unlocked records
       const today = todayYmd();
       const locked = await db
         .prepare("SELECT id FROM hr_submissions WHERE supervisor_name = ? AND project_id = ? AND date = ?")
         .bind(profile.name, profile.project_id, today)
         .first();
       if (locked) throw new HttpError("Attendance is locked.", 403);
+      const ownerTable = type === "equipment" ? "hr_equipment" : "hr_workers";
       if (targetId && date === today) {
-        await db.prepare(`DELETE FROM ${table} WHERE ${idCol}=? AND project_id=? AND date=?`).bind(targetId, profile.project_id, today).run();
+        await db
+          .prepare(
+            `DELETE FROM ${table}
+             WHERE ${idCol} = ? AND project_id = ? AND date = ?
+               AND ${idCol} IN (SELECT id FROM ${ownerTable} WHERE project_id = ? AND supervisor = ?)`,
+          )
+          .bind(targetId, profile.project_id, today, profile.project_id, profile.name)
+          .run();
+        return NextResponse.json({ ok: true });
+      }
+      if (mode === "unmark_day" && date === today) {
+        await db
+          .prepare(
+            `DELETE FROM ${table}
+             WHERE project_id = ? AND date = ?
+               AND ${idCol} IN (SELECT id FROM ${ownerTable} WHERE project_id = ? AND supervisor = ?)`,
+          )
+          .bind(profile.project_id, today, profile.project_id, profile.name)
+          .run();
         return NextResponse.json({ ok: true });
       }
       throw new HttpError("Supervisors cannot delete records", 403);

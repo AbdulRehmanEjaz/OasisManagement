@@ -158,6 +158,7 @@ export default function HrApp({ initialProfile }: { initialProfile: HrProfile })
           attendance={attendance}
           equipmentAttendance={equipmentAttendance}
           submissions={submissions}
+          loading={loading}
           onRefresh={() => loadData(month)}
           onLogout={handleLogout}
           toast={toast}

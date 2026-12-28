@@ -63,7 +63,7 @@ function addPdfHeaderAndSignatures(
     doc.setFont("helvetica", "bold");
     doc.setTextColor(25, 59, 41);
     doc.text("Supervisor / Al-Mushrif", 14, sigY + 5);
-    doc.text("Administrator: Mohammed Al-Tayeb", pageW - 85, sigY + 5);
+    doc.text("Administrator: AbdulRehman Ejaz", pageW - 85, sigY + 5);
   };
 }
 

@@ -166,7 +166,7 @@ export default function ReportsView({
 
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "var(--muted)", borderTop: "1px solid var(--line)", paddingTop: 10 }}>
                 <span>Supervisor / المشرف: ___________________</span>
-                <span>Administrator: Mohammed Al-Tayeb</span>
+                <span>Administrator: AbdulRehman Ejaz</span>
               </div>
             </div>
           );

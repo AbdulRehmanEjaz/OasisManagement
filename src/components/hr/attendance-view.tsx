@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { Send, CheckCircle2, Trash2 } from "lucide-react";
+import { CalendarRange, ChevronDown, ChevronUp, RotateCcw, Search, Send, Trash2, X } from "lucide-react";
 import {
   AttendanceStatus,
   HrAttendance,
@@ -17,6 +17,11 @@ import {
 import WorkerAttendanceModal from "./worker-modal";
 
 const STATUSES: AttendanceStatus[] = ["present", "absent", "friday_holiday", "national_holiday"];
+
+function getInitial(name: string): string {
+  const trimmed = (name || "").trim();
+  return trimmed ? trimmed[0].toUpperCase() : "?";
+}
 
 export default function AttendanceView({
   isAdmin,
@@ -44,14 +49,21 @@ export default function AttendanceView({
   const [supF, setSupF] = useState("all");
   const [compF, setCompF] = useState("all");
   const [attF, setAttF] = useState("all");
+  const [showMonthTools, setShowMonthTools] = useState(false);
   const [busy, setBusy] = useState(false);
   const [selectedWorker, setSelectedWorker] = useState<HrWorker | null>(null);
+  const [overrides, setOverrides] = useState<Record<string, AttendanceStatus | null>>({});
 
   useEffect(() => {
     if (!projectId && projects.length > 0) setProjectId(projects[0].id);
   }, [projects, projectId]);
 
-  // Auto-refresh ~3s
+  // Clear local optimistic overrides when switching mode/project/date
+  useEffect(() => {
+    setOverrides({});
+  }, [mode, projectId, date]);
+
+  // Auto-refresh ~3.5s
   useEffect(() => {
     const id = setInterval(() => onRefresh(), 3500);
     return () => clearInterval(id);
@@ -66,7 +78,7 @@ export default function AttendanceView({
     [equipment, projectId],
   );
 
-  const dayMap = useMemo(() => {
+  const serverDayMap = useMemo(() => {
     const m = new Map<string, AttendanceStatus>();
     if (mode === "worker") {
       for (const a of attendance) if (a.date === date && (!projectId || a.project_id === projectId)) m.set(a.worker_id, a.status);
@@ -75,6 +87,29 @@ export default function AttendanceView({
     }
     return m;
   }, [mode, attendance, equipmentAttendance, date, projectId]);
+
+  // Prune optimistic entries once server state matches
+  useEffect(() => {
+    setOverrides((prev) => {
+      let changed = false;
+      const next: Record<string, AttendanceStatus | null> = {};
+      for (const [id, val] of Object.entries(prev)) {
+        const srv = serverDayMap.get(id) ?? null;
+        if (srv === val) changed = true;
+        else next[id] = val;
+      }
+      return changed ? next : prev;
+    });
+  }, [serverDayMap]);
+
+  const dayMap = useMemo(() => {
+    const m = new Map(serverDayMap);
+    for (const [id, val] of Object.entries(overrides)) {
+      if (val === null) m.delete(id);
+      else m.set(id, val);
+    }
+    return m;
+  }, [serverDayMap, overrides]);
 
   const supervisors = useMemo(() => {
     const list = mode === "worker" ? activeWorkers.map((w) => w.supervisor) : activeEquipment.map((e) => e.supervisor);
@@ -86,40 +121,55 @@ export default function AttendanceView({
     return Array.from(new Set(list.filter(Boolean))).sort();
   }, [mode, activeWorkers, activeEquipment]);
 
-  const filteredWorkers = useMemo(() => {
+  // Base filtered list (before status filter) so stat cards always reflect true counts!
+  const baseWorkers = useMemo(() => {
     return activeWorkers.filter((w) => {
       if (supF !== "all" && w.supervisor !== supF) return false;
       if (compF !== "all" && w.company !== compF) return false;
-      const st = dayMap.get(w.id);
-      if (attF === "unmarked" && st) return false;
-      if (attF !== "all" && attF !== "unmarked" && st !== attF) return false;
       if (search.trim()) {
         const q = search.toLowerCase();
         return [w.name, w.worker_id, w.position].some((v) => (v || "").toLowerCase().includes(q));
       }
       return true;
     });
-  }, [activeWorkers, supF, compF, attF, search, dayMap]);
+  }, [activeWorkers, supF, compF, search]);
 
-  const filteredEquipment = useMemo(() => {
+  const baseEquipment = useMemo(() => {
     return activeEquipment.filter((e) => {
       if (supF !== "all" && e.supervisor !== supF) return false;
       if (compF !== "all" && e.company !== compF) return false;
-      const st = dayMap.get(e.id);
-      if (attF === "unmarked" && st) return false;
-      if (attF !== "all" && attF !== "unmarked" && st !== attF) return false;
       if (search.trim()) {
         const q = search.toLowerCase();
         return [e.name, e.plate_no, e.driver_name].some((v) => (v || "").toLowerCase().includes(q));
       }
       return true;
     });
-  }, [activeEquipment, supF, compF, attF, search, dayMap]);
+  }, [activeEquipment, supF, compF, search]);
 
+  const filteredWorkers = useMemo(() => {
+    if (attF === "all") return baseWorkers;
+    return baseWorkers.filter((w) => {
+      const st = dayMap.get(w.id);
+      if (attF === "unmarked") return !st;
+      return st === attF;
+    });
+  }, [baseWorkers, attF, dayMap]);
+
+  const filteredEquipment = useMemo(() => {
+    if (attF === "all") return baseEquipment;
+    return baseEquipment.filter((e) => {
+      const st = dayMap.get(e.id);
+      if (attF === "unmarked") return !st;
+      return st === attF;
+    });
+  }, [baseEquipment, attF, dayMap]);
+
+  const baseList = mode === "worker" ? baseWorkers : baseEquipment;
   const currentList = mode === "worker" ? filteredWorkers : filteredEquipment;
+
   const stats = useMemo(() => {
     let present = 0, absent = 0, friday = 0, holiday = 0, unmarked = 0;
-    for (const item of currentList) {
+    for (const item of baseList) {
       const st = dayMap.get(item.id);
       if (st === "present") present++;
       else if (st === "absent") absent++;
@@ -128,32 +178,59 @@ export default function AttendanceView({
       else unmarked++;
     }
     const rate = present + absent > 0 ? Math.round((present / (present + absent)) * 100) : 0;
-    return { present, absent, friday, holiday, unmarked, total: currentList.length, rate };
-  }, [currentList, dayMap]);
+    return { present, absent, friday, holiday, unmarked, total: baseList.length, rate };
+  }, [baseList, dayMap]);
+
+  function toggleQuickFilter(val: string) {
+    setAttF((prev) => (prev === val ? "all" : val));
+  }
 
   async function toggleOne(targetId: string, status: AttendanceStatus) {
     if (!isAdmin || !projectId) return;
-    const current = dayMap.get(targetId);
-    if (current === status) {
-      await fetch(`/api/hr/attendance?type=${mode}&target_id=${encodeURIComponent(targetId)}&project_id=${encodeURIComponent(projectId)}&date=${encodeURIComponent(date)}`, { method: "DELETE" });
-    } else {
-      await fetch("/api/hr/attendance", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type: mode, target_id: targetId, project_id: projectId, date, status }),
-      });
+    const prevVal = dayMap.get(targetId) ?? null;
+    const isSame = prevVal === status;
+    setOverrides((prev) => ({ ...prev, [targetId]: isSame ? null : status }));
+
+    try {
+      const res = isSame
+        ? await fetch(
+            `/api/hr/attendance?type=${mode}&target_id=${encodeURIComponent(targetId)}&project_id=${encodeURIComponent(projectId)}&date=${encodeURIComponent(date)}`,
+            { method: "DELETE" },
+          )
+        : await fetch("/api/hr/attendance", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ type: mode, target_id: targetId, project_id: projectId, date, status }),
+          });
+      if (!res.ok) throw new Error("Failed");
+      onRefresh();
+    } catch {
+      setOverrides((prev) => ({ ...prev, [targetId]: prevVal }));
+      toast("Failed to update attendance", true);
     }
-    onRefresh();
   }
 
   async function bulkMarkUnmarked(status: AttendanceStatus) {
     if (!isAdmin || !projectId) return;
-    const targets = currentList.filter((item) => !dayMap.get(item.id));
-    if (targets.length === 0) { toast("No unmarked items to update"); return; }
-    if (!confirm(`Mark ${targets.length} unmarked ${mode === "worker" ? "workers" : "equipment"} as ${STATUS_META[status].label} for ${date}?`)) return;
+    const unmarkedTargets = baseList.filter((item) => !dayMap.get(item.id));
+    const targets = unmarkedTargets.length > 0 ? unmarkedTargets : baseList.filter((item) => dayMap.get(item.id) !== status);
+    if (targets.length === 0) {
+      toast(`All items already marked as ${STATUS_META[status].label}`);
+      return;
+    }
+    const labelMode = unmarkedTargets.length > 0 ? "unmarked" : "filtered";
+    if (!confirm(`Mark ${targets.length} ${labelMode} ${mode === "worker" ? "workers" : "equipment"} as ${STATUS_META[status].label} for ${date}?`)) return;
+
+    const snapshot: Record<string, AttendanceStatus | null> = {};
+    const patch: Record<string, AttendanceStatus | null> = {};
+    for (const t of targets) {
+      snapshot[t.id] = dayMap.get(t.id) ?? null;
+      patch[t.id] = status;
+    }
+    setOverrides((prev) => ({ ...prev, ...patch }));
     setBusy(true);
     try {
-      await fetch("/api/hr/attendance", {
+      const res = await fetch("/api/hr/attendance", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -161,9 +238,15 @@ export default function AttendanceView({
           records: targets.map((t) => ({ target_id: t.id, project_id: projectId, date, status })),
         }),
       });
+      if (!res.ok) throw new Error("Bulk failed");
       toast(`Marked ${targets.length} as ${STATUS_META[status].label}`);
       onRefresh();
-    } finally { setBusy(false); }
+    } catch {
+      setOverrides((prev) => ({ ...prev, ...snapshot }));
+      toast("Bulk update failed", true);
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function unmarkAllDay() {
@@ -172,9 +255,12 @@ export default function AttendanceView({
     setBusy(true);
     try {
       await fetch(`/api/hr/attendance?type=${mode}&mode=unmark_day&project_id=${encodeURIComponent(projectId)}&date=${encodeURIComponent(date)}`, { method: "DELETE" });
+      setOverrides({});
       toast("Unmarked all for day");
       onRefresh();
-    } finally { setBusy(false); }
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function bulkFullMonth(status: AttendanceStatus) {
@@ -199,7 +285,9 @@ export default function AttendanceView({
       }
       toast(`Applied full month (${records.length} records)`);
       onRefresh();
-    } finally { setBusy(false); }
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function unmarkFullMonth() {
@@ -209,9 +297,12 @@ export default function AttendanceView({
     setBusy(true);
     try {
       await fetch(`/api/hr/attendance?type=${mode}&mode=unmark_month&project_id=${encodeURIComponent(projectId)}&month=${encodeURIComponent(ym)}`, { method: "DELETE" });
+      setOverrides({});
       toast(`Cleared full month ${ym}`);
       onRefresh();
-    } finally { setBusy(false); }
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function submitAttendance() {
@@ -223,105 +314,255 @@ export default function AttendanceView({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ project_id: projectId, date, stats }),
       });
-      if (res.ok) { toast("Attendance submitted & managers notified"); onRefresh(); }
-      else toast("Submit failed", true);
-    } finally { setBusy(false); }
+      if (res.ok) {
+        toast("Attendance submitted & managers notified");
+        onRefresh();
+      } else toast("Submit failed", true);
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <div className="hr-card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 13 }}>
+      {/* Project, Mode & Date Header */}
+      <div
+        className="hr-card"
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: 10,
+          padding: "12px 14px",
+        }}
+      >
         <div className="hr-tabs" role="tablist">
-          <button type="button" role="tab" aria-selected={mode === "worker"} onClick={() => setMode("worker")}>Workers</button>
-          <button type="button" role="tab" aria-selected={mode === "equipment"} onClick={() => setMode("equipment")}>Equipment</button>
+          <button type="button" role="tab" aria-selected={mode === "worker"} onClick={() => setMode("worker")}>
+            Workers ({activeWorkers.length})
+          </button>
+          <button type="button" role="tab" aria-selected={mode === "equipment"} onClick={() => setMode("equipment")}>
+            Equipment ({activeEquipment.length})
+          </button>
         </div>
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-          <select value={projectId} onChange={(e) => setProjectId(e.target.value)} style={{ width: "auto", minWidth: 180 }}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", flex: "1 1 auto", justifyContent: "flex-end" }}>
+          <select value={projectId} onChange={(e) => setProjectId(e.target.value)} style={{ width: "auto", minWidth: 165, flex: "1 1 170px", maxWidth: 280 }}>
             {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={{ width: "auto" }} />
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={{ width: "auto", flex: "0 1 155px" }} />
           {isAdmin && (
-            <button type="button" className="hr-btn" disabled={busy || !projectId} onClick={submitAttendance}>
+            <button
+              type="button"
+              className="hr-btn hr-st-present"
+              disabled={busy || !projectId}
+              onClick={submitAttendance}
+              style={{ minHeight: 42 }}
+            >
               <Send size={15} /> Submit Attendance
             </button>
           )}
         </div>
       </div>
 
-      <div className="hr-grid-5">
-        <div className="hr-card hr-st-present" style={{ padding: "12px 14px", textAlign: "center" }}><div style={{ fontSize: 22, fontWeight: 800 }}>{stats.present}</div><div style={{ fontSize: 11, fontWeight: 700 }}>Present</div></div>
-        <div className="hr-card hr-st-absent" style={{ padding: "12px 14px", textAlign: "center" }}><div style={{ fontSize: 22, fontWeight: 800 }}>{stats.absent}</div><div style={{ fontSize: 11, fontWeight: 700 }}>Absent</div></div>
-        <div className="hr-card hr-st-friday" style={{ padding: "12px 14px", textAlign: "center" }}><div style={{ fontSize: 22, fontWeight: 800 }}>{stats.friday}</div><div style={{ fontSize: 11, fontWeight: 700 }}>Friday</div></div>
-        <div className="hr-card hr-st-holiday" style={{ padding: "12px 14px", textAlign: "center" }}><div style={{ fontSize: 22, fontWeight: 800 }}>{stats.holiday}</div><div style={{ fontSize: 11, fontWeight: 700 }}>Vacation</div></div>
-        <div className="hr-card hr-st-unmarked" style={{ padding: "12px 14px", textAlign: "center" }}><div style={{ fontSize: 22, fontWeight: 800 }}>{stats.unmarked}</div><div style={{ fontSize: 11, fontWeight: 700 }}>Unmarked</div></div>
+      {/* Compact 4-across Stat Cards matching Old Dashboard (never 1-per-line on mobile!) */}
+      <div className="hr-sup-stats">
+        <button
+          type="button"
+          className={`hr-sup-stat is-present${attF === "present" ? " is-selected" : ""}`}
+          onClick={() => toggleQuickFilter("present")}
+        >
+          <span className="hr-sup-stat-num">{stats.present}</span>
+          <span className="hr-sup-stat-en">Present</span>
+          <span className="hr-sup-stat-ar">حاضر</span>
+        </button>
+
+        <button
+          type="button"
+          className={`hr-sup-stat is-absent${attF === "absent" ? " is-selected" : ""}`}
+          onClick={() => toggleQuickFilter("absent")}
+        >
+          <span className="hr-sup-stat-num">{stats.absent}</span>
+          <span className="hr-sup-stat-en">Absent</span>
+          <span className="hr-sup-stat-ar">غائب</span>
+        </button>
+
+        <button
+          type="button"
+          className={`hr-sup-stat is-unmarked${attF === "unmarked" ? " is-selected" : ""}`}
+          onClick={() => toggleQuickFilter("unmarked")}
+        >
+          <span className="hr-sup-stat-num">{stats.unmarked}</span>
+          <span className="hr-sup-stat-en">Unmarked</span>
+          <span className="hr-sup-stat-ar">غير مسجل</span>
+        </button>
+
+        <button
+          type="button"
+          className="hr-sup-stat is-total"
+          onClick={() => setAttF("all")}
+        >
+          <span className="hr-sup-stat-num">{stats.total}</span>
+          <span className="hr-sup-stat-en">Total</span>
+          <span className="hr-sup-stat-ar">الإجمالي</span>
+        </button>
       </div>
 
-      <div className="hr-card" style={{ padding: "12px 16px" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, fontWeight: 700, marginBottom: 6 }}>
-          <span>Attendance Rate</span>
-          <span>{stats.rate}% ({stats.present} / {stats.present + stats.absent})</span>
-        </div>
-        <div style={{ height: 10, background: "#fee2e2", borderRadius: 999, overflow: "hidden" }}>
-          <div style={{ width: `${stats.rate}%`, height: "100%", background: "#16a34a" }} />
-        </div>
-      </div>
-
-      <div className="hr-card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          <input placeholder="Search name, ID, plate..." value={search} onChange={(e) => setSearch(e.target.value)} style={{ flex: "1 1 200px" }} />
-          <select value={supF} onChange={(e) => setSupF(e.target.value)} style={{ width: "auto" }}>
-            <option value="all">All Supervisors</option>
-            {supervisors.map((s) => <option key={s} value={s}>{s}</option>)}
-          </select>
-          <select value={compF} onChange={(e) => setCompF(e.target.value)} style={{ width: "auto" }}>
-            <option value="all">All Companies</option>
-            {companies.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
-          <select value={attF} onChange={(e) => setAttF(e.target.value)} style={{ width: "auto" }}>
-            <option value="all">All Statuses</option>
-            <option value="present">Present</option>
-            <option value="absent">Absent</option>
-            <option value="friday_holiday">Friday</option>
-            <option value="national_holiday">Vacation</option>
-            <option value="unmarked">Unmarked</option>
-          </select>
-        </div>
-
-        {isAdmin && (
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", paddingTop: 6, borderTop: "1px solid var(--line)" }}>
-            <button type="button" className="hr-btn hr-btn-sm hr-st-present" disabled={busy} onClick={() => bulkMarkUnmarked("present")}><CheckCircle2 size={13} /> All Present</button>
-            <button type="button" className="hr-btn hr-btn-sm hr-st-absent" disabled={busy} onClick={() => bulkMarkUnmarked("absent")}>All Absent</button>
-            <button type="button" className="hr-btn hr-btn-sm hr-st-friday" disabled={busy} onClick={() => bulkMarkUnmarked("friday_holiday")}>All Friday</button>
-            <button type="button" className="hr-btn hr-btn-sm hr-st-holiday" disabled={busy} onClick={() => bulkMarkUnmarked("national_holiday")}>All Vacation</button>
-            <button type="button" className="hr-btn hr-btn-sm hr-btn-secondary" disabled={busy} onClick={unmarkAllDay}>Unmark All</button>
-            <span style={{ borderLeft: "1px solid var(--line)", margin: "0 4px" }} />
-            <button type="button" className="hr-btn hr-btn-sm hr-btn-secondary" disabled={busy} onClick={() => bulkFullMonth("present")}>Full Month P</button>
-            <button type="button" className="hr-btn hr-btn-sm hr-btn-secondary" disabled={busy} onClick={() => bulkFullMonth("absent")}>Full Month A</button>
-            <button type="button" className="hr-btn hr-btn-sm hr-btn-secondary" disabled={busy} onClick={() => bulkFullMonth("friday_holiday")}>Full Month F</button>
-            <button type="button" className="hr-btn hr-btn-sm hr-btn-secondary" disabled={busy} onClick={() => bulkFullMonth("national_holiday")}>Full Month V</button>
-            <button type="button" className="hr-btn hr-btn-sm hr-btn-danger" disabled={busy} onClick={unmarkFullMonth}><Trash2 size={13} /> Unmark Full Month</button>
+      {/* Compact Rate + Friday/Vacation breakdown strip */}
+      <div
+        className="hr-card"
+        style={{
+          padding: "10px 14px",
+          display: "flex",
+          flexDirection: "column",
+          gap: 7,
+        }}
+      >
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, fontSize: 12, fontWeight: 700 }}>
+          <span>Attendance Rate: {stats.rate}% ({stats.present} / {stats.present + stats.absent})</span>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className={`hr-sup-mini-pill friday${attF === "friday_holiday" ? " is-selected" : ""}`}
+              onClick={() => toggleQuickFilter("friday_holiday")}
+            >
+              Friday: <strong>{stats.friday}</strong>
+            </button>
+            <button
+              type="button"
+              className={`hr-sup-mini-pill holiday${attF === "national_holiday" ? " is-selected" : ""}`}
+              onClick={() => toggleQuickFilter("national_holiday")}
+            >
+              Vacation: <strong>{stats.holiday}</strong>
+            </button>
           </div>
-        )}
+        </div>
+        <div style={{ height: 8, background: "#fee2e2", borderRadius: 999, overflow: "hidden" }}>
+          <div style={{ width: `${stats.rate}%`, height: "100%", background: "#16a34a", transition: "width 0.2s ease" }} />
+        </div>
       </div>
 
-      <div className="hr-grid-2">
+      {/* Vibrant Bulk Action Pills + Unmark All (Old Dashboard palette & arrangement) */}
+      {isAdmin && (
+        <div className="hr-sup-bulk-section">
+          <div className="hr-sup-bulk-grid">
+            <button type="button" className="hr-bulk-pill hr-bulk-present" disabled={busy || stats.total === 0} onClick={() => bulkMarkUnmarked("present")}>
+              <span className="ar">الكل حاضر</span>
+              <span className="en">All Present</span>
+            </button>
+            <button type="button" className="hr-bulk-pill hr-bulk-absent" disabled={busy || stats.total === 0} onClick={() => bulkMarkUnmarked("absent")}>
+              <span className="ar">الكل غائب</span>
+              <span className="en">All Absent</span>
+            </button>
+            <button type="button" className="hr-bulk-pill hr-bulk-friday" disabled={busy || stats.total === 0} onClick={() => bulkMarkUnmarked("friday_holiday")}>
+              <span className="ar">الكل جمعة</span>
+              <span className="en">All Friday</span>
+            </button>
+            <button type="button" className="hr-bulk-pill hr-bulk-holiday" disabled={busy || stats.total === 0} onClick={() => bulkMarkUnmarked("national_holiday")}>
+              <span className="ar">الكل عطلة</span>
+              <span className="en">All Vacation</span>
+            </button>
+          </div>
+
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button type="button" className="hr-unmark-bar" style={{ flex: "1 1 180px" }} disabled={busy} onClick={unmarkAllDay}>
+              <RotateCcw size={13} />
+              <span>Unmark All | إلغاء الكل</span>
+            </button>
+            <button
+              type="button"
+              className="hr-unmark-bar"
+              style={{ width: "auto", flex: "0 0 auto", paddingInline: 14 }}
+              onClick={() => setShowMonthTools((v) => !v)}
+            >
+              <CalendarRange size={13} />
+              <span>Full Month Tools</span>
+              {showMonthTools ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+            </button>
+          </div>
+
+          {showMonthTools && (
+            <div className="hr-card" style={{ padding: "10px 12px", display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+              <button type="button" className="hr-btn hr-btn-sm hr-st-present" disabled={busy} onClick={() => bulkFullMonth("present")}>Full Month P</button>
+              <button type="button" className="hr-btn hr-btn-sm hr-st-absent" disabled={busy} onClick={() => bulkFullMonth("absent")}>Full Month A</button>
+              <button type="button" className="hr-btn hr-btn-sm hr-st-friday" disabled={busy} onClick={() => bulkFullMonth("friday_holiday")}>Full Month F</button>
+              <button type="button" className="hr-btn hr-btn-sm hr-st-holiday" disabled={busy} onClick={() => bulkFullMonth("national_holiday")}>Full Month V</button>
+              <button type="button" className="hr-btn hr-btn-sm hr-btn-danger" disabled={busy} onClick={unmarkFullMonth}>
+                <Trash2 size={13} /> Unmark Full Month
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Search + Compact Responsive Filters */}
+      <div className="hr-admin-att-filters">
+        <div className="hr-att-search-pill">
+          <Search size={17} />
+          <input
+            type="search"
+            placeholder="Search by name or ID | ابحث بالاسم أو الرقم"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          {search && (
+            <button type="button" className="hr-att-search-clear" onClick={() => setSearch("")} aria-label="Clear search">
+              <X size={13} />
+            </button>
+          )}
+        </div>
+
+        <select value={supF} onChange={(e) => setSupF(e.target.value)} style={{ minHeight: 42, borderRadius: 999, paddingInline: 14, fontSize: 13 }}>
+          <option value="all">All Supervisors</option>
+          {supervisors.map((s) => <option key={s} value={s}>{s}</option>)}
+        </select>
+
+        <select value={compF} onChange={(e) => setCompF(e.target.value)} style={{ minHeight: 42, borderRadius: 999, paddingInline: 14, fontSize: 13 }}>
+          <option value="all">All Companies</option>
+          {companies.map((c) => <option key={c} value={c}>{c}</option>)}
+        </select>
+
+        <select value={attF} onChange={(e) => setAttF(e.target.value)} style={{ minHeight: 42, borderRadius: 999, paddingInline: 14, fontSize: 13 }}>
+          <option value="all">All Statuses</option>
+          <option value="present">Present</option>
+          <option value="absent">Absent</option>
+          <option value="friday_holiday">Friday</option>
+          <option value="national_holiday">Vacation</option>
+          <option value="unmarked">Unmarked</option>
+        </select>
+      </div>
+
+      {/* Compact Worker / Equipment Cards Grid */}
+      <div className="hr-att-cards-grid">
         {mode === "worker" && filteredWorkers.map((w) => {
           const st = dayMap.get(w.id);
           return (
-            <div key={w.id} className="hr-card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "12px 16px", cursor: "pointer" }} onClick={() => setSelectedWorker(w)}>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontWeight: 700, fontSize: 14 }}>{w.name}</div>
-                <div style={{ fontSize: 12, color: "var(--muted)" }}>{w.worker_id} · {w.position} · {displaySupervisor(w.supervisor)}</div>
+            <div
+              key={w.id}
+              className={`hr-worker-card is-clickable${st ? ` marked-${st}` : ""}`}
+              onClick={() => setSelectedWorker(w)}
+            >
+              <div className="hr-worker-left">
+                <div className="hr-worker-avatar" aria-hidden="true">
+                  {getInitial(w.name)}
+                </div>
+                <div className="hr-worker-meta">
+                  <div className="hr-worker-name">{w.name}</div>
+                  <div className="hr-worker-sub">
+                    {w.worker_id} · {w.position} · {displaySupervisor(w.supervisor)}
+                  </div>
+                </div>
               </div>
-              <div style={{ display: "flex", gap: 5, flexShrink: 0 }} onClick={(e) => e.stopPropagation()}>
+
+              <div className="hr-pafv-grid" onClick={(e) => e.stopPropagation()}>
                 {STATUSES.map((s) => (
                   <button
                     key={s}
                     type="button"
                     disabled={!isAdmin}
-                    className={`hr-att-btn${st === s ? ` active-${s}` : ""}`}
+                    className={`hr-pafv-btn st-${s}${st === s ? " is-active" : ""}`}
                     onClick={() => toggleOne(w.id, s)}
-                    title={STATUS_META[s].label}
+                    title={`${STATUS_META[s].label} (${STATUS_META[s].ar})`}
+                    aria-pressed={st === s}
                   >
                     {STATUS_META[s].letter}
                   </button>
@@ -334,20 +575,32 @@ export default function AttendanceView({
         {mode === "equipment" && filteredEquipment.map((eq) => {
           const st = dayMap.get(eq.id);
           return (
-            <div key={eq.id} className="hr-card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "12px 16px" }}>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontWeight: 700, fontSize: 14 }}>{eq.name}</div>
-                <div style={{ fontSize: 12, color: "var(--muted)" }}>{eq.plate_no || "No Plate"} · {eq.driver_name || "No Driver"} · {eq.daily_rate} SAR/day</div>
+            <div
+              key={eq.id}
+              className={`hr-worker-card${st ? ` marked-${st}` : ""}`}
+            >
+              <div className="hr-worker-left">
+                <div className="hr-worker-avatar" aria-hidden="true">
+                  {getInitial(eq.name)}
+                </div>
+                <div className="hr-worker-meta">
+                  <div className="hr-worker-name">{eq.name}</div>
+                  <div className="hr-worker-sub">
+                    {eq.plate_no || "No Plate"} · {eq.driver_name || "No Driver"} · {eq.daily_rate} SAR/d
+                  </div>
+                </div>
               </div>
-              <div style={{ display: "flex", gap: 5, flexShrink: 0 }}>
+
+              <div className="hr-pafv-grid">
                 {STATUSES.map((s) => (
                   <button
                     key={s}
                     type="button"
                     disabled={!isAdmin}
-                    className={`hr-att-btn${st === s ? ` active-${s}` : ""}`}
+                    className={`hr-pafv-btn st-${s}${st === s ? " is-active" : ""}`}
                     onClick={() => toggleOne(eq.id, s)}
-                    title={STATUS_META[s].label}
+                    title={`${STATUS_META[s].label} (${STATUS_META[s].ar})`}
+                    aria-pressed={st === s}
                   >
                     {STATUS_META[s].letter}
                   </button>
@@ -356,10 +609,29 @@ export default function AttendanceView({
             </div>
           );
         })}
-        {currentList.length === 0 && <div className="hr-card">No active items found for this project/filter.</div>}
+
+        {currentList.length === 0 && (
+          <div
+            className="hr-card"
+            style={{
+              gridColumn: "1 / -1",
+              textAlign: "center",
+              color: "var(--muted)",
+              padding: "24px 16px",
+            }}
+          >
+            No active items found for this project/filter.
+          </div>
+        )}
       </div>
 
-      {selectedWorker && <WorkerAttendanceModal worker={selectedWorker} projects={projects} onClose={() => setSelectedWorker(null)} />}
+      {selectedWorker && (
+        <WorkerAttendanceModal
+          worker={selectedWorker}
+          projects={projects}
+          onClose={() => setSelectedWorker(null)}
+        />
+      )}
     </div>
   );
 }
