@@ -86,12 +86,6 @@ export default function TimesheetView({
           days,
           presentCount,
         };
-      })
-      .sort((a, b) => {
-        if (a.active !== b.active) return a.active ? -1 : 1;
-        if (a.supervisor !== b.supervisor) return a.supervisor.localeCompare(b.supervisor);
-        if (a.presentCount !== b.presentCount) return b.presentCount - a.presentCount;
-        return a.name.localeCompare(b.name);
       });
   }, [workers, attendance, month, projectF, selectedCompanies, supF]);
 
@@ -128,8 +122,7 @@ export default function TimesheetView({
           days,
           presentCount,
         };
-      })
-      .sort((a, b) => b.presentCount - a.presentCount || a.name.localeCompare(b.name));
+      });
   }, [equipment, equipmentAttendance, month, projectF, selectedCompanies, supF]);
 
   const rows = tab === "manpower" ? workerRows : eqRows;

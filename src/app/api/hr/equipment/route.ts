@@ -6,7 +6,7 @@ import { HttpError } from "@/lib/d1-store";
 export async function GET() {
   try {
     const { db } = await requireHr();
-    const res = await db.prepare("SELECT * FROM hr_equipment ORDER BY name ASC").all();
+    const res = await db.prepare("SELECT * FROM hr_equipment ORDER BY rowid ASC").all();
     return NextResponse.json({ equipment: res.results });
   } catch (e) {
     const status = e instanceof HttpError ? e.status : 500;

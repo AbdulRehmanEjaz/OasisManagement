@@ -15,11 +15,11 @@ export async function GET(req: NextRequest) {
         : db.prepare("SELECT * FROM hr_projects ORDER BY name ASC").all(),
       db.prepare("SELECT * FROM hr_companies ORDER BY name ASC").all(),
       isSup
-        ? db.prepare("SELECT * FROM hr_workers WHERE project_id = ? AND supervisor = ? ORDER BY name ASC").bind(profile.project_id, profile.name).all()
-        : db.prepare("SELECT * FROM hr_workers ORDER BY name ASC").all(),
+        ? db.prepare("SELECT * FROM hr_workers WHERE project_id = ? AND supervisor = ? ORDER BY rowid ASC").bind(profile.project_id, profile.name).all()
+        : db.prepare("SELECT * FROM hr_workers ORDER BY rowid ASC").all(),
       isSup
-        ? db.prepare("SELECT * FROM hr_equipment WHERE project_id = ? AND supervisor = ? ORDER BY name ASC").bind(profile.project_id, profile.name).all()
-        : db.prepare("SELECT * FROM hr_equipment ORDER BY name ASC").all(),
+        ? db.prepare("SELECT * FROM hr_equipment WHERE project_id = ? AND supervisor = ? ORDER BY rowid ASC").bind(profile.project_id, profile.name).all()
+        : db.prepare("SELECT * FROM hr_equipment ORDER BY rowid ASC").all(),
       isSup
         ? db.prepare("SELECT * FROM hr_submissions WHERE supervisor_name = ? AND project_id = ? ORDER BY date DESC LIMIT 60").bind(profile.name, profile.project_id).all()
         : db.prepare("SELECT * FROM hr_submissions ORDER BY date DESC LIMIT 500").all(),
