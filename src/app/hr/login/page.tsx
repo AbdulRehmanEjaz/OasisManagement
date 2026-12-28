@@ -51,18 +51,21 @@ export default function HrLoginPage() {
   return (
     <main className="hr-login-page">
       <div className="hr-login-card">
-        <a href="/" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--muted)", marginBottom: 18, textDecoration: "none" }}>
-          <ArrowLeft size={14} /> Back to Operations Hub
-        </a>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 18 }}>
+          <span className="lg-live-tag">ADVACON COMMAND CENTER</span>
+          <a href="/" className="lg-btn-glass" style={{ minHeight: 30, padding: "4px 11px", fontSize: 11.5 }}>
+            <ArrowLeft size={13} /> Hub
+          </a>
+        </div>
         <img
           src="/branding/advacon-alula-oasis-transparent.png"
           alt="ADVACON"
-          style={{ width: 220, height: "auto", margin: "0 auto 14px", display: "block" }}
+          style={{ width: 210, height: "auto", margin: "0 auto 14px", display: "block" }}
         />
-        <div style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 12px", borderRadius: 999, background: "var(--soft)", color: "var(--teal-dark)", fontSize: 12, fontWeight: 700, marginBottom: 10 }}>
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 12px", borderRadius: 999, background: "rgba(4, 72, 133, 0.09)", color: "#044885", fontSize: 12, fontWeight: 700, marginBottom: 10 }}>
           <HardHat size={14} /> Manpower &amp; Equipment Management
         </div>
-        <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--teal-dark)", margin: "4px 0" }}>
+        <h1 style={{ fontSize: 22, fontWeight: 800, color: "#0f172a", margin: "4px 0" }}>
           ADVACON Online Attendance System
         </h1>
         <p dir="rtl" style={{ fontSize: 15, color: "var(--muted)", marginBottom: 22, fontWeight: 600 }}>

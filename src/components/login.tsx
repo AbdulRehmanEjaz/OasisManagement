@@ -1,13 +1,22 @@
 "use client";
 import { useState, useEffect } from "react";
-import { ArrowRight, LockKeyhole } from "lucide-react";
+import { ArrowLeft, ArrowRight, LockKeyhole } from "lucide-react";
 import { Button } from "./ui/button";
-export default function Login({destination="/survey",heading="Welcome to Site Survey"}:{destination?:"/survey"|"/kpi"|"/fleet"|"/assets";heading?:string}) {
-  const [pin, setPin] = useState(""),
-    [error, setError] = useState(""),
-    [busy, setBusy] = useState(false),
-    [ready, setReady] = useState(false);
+
+export default function Login({
+  destination = "/survey",
+  heading = "Welcome to Site Survey",
+}: {
+  destination?: "/survey" | "/kpi" | "/fleet" | "/assets";
+  heading?: string;
+}) {
+  const [pin, setPin] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(false);
+
   useEffect(() => setReady(true), []);
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -22,7 +31,11 @@ export default function Login({destination="/survey",heading="Welcome to Site Su
       const payload =
         destination === "/fleet" || destination === "/assets"
           ? { action: "login", pin }
-          : { action: "login", pin, dashboard: destination === "/kpi" ? "kpi" : "survey" };
+          : {
+              action: "login",
+              pin,
+              dashboard: destination === "/kpi" ? "kpi" : "survey",
+            };
       const r = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -37,17 +50,47 @@ export default function Login({destination="/survey",heading="Welcome to Site Su
       setBusy(false);
     }
   }
+
   return (
     <main className="pin-login">
       <a className="pin-brand" href="/" aria-label="Back to Operations Hub">
-        <img src="/branding/advacon-alula-oasis-transparent.png" width="330" height="110" alt="ADVACON and AlUla Oasis Management" />
+        <img
+          src="/branding/advacon-alula-oasis-transparent.png"
+          width="300"
+          height="100"
+          alt="ADVACON and AlUla Oasis Management"
+        />
       </a>
       <section className="pin-card">
-        <span className="pin-lock">
-          <LockKeyhole size={26} />
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 10,
+            marginBottom: 18,
+          }}
+        >
+          <span className="pin-lock" style={{ marginBottom: 0 }}>
+            <LockKeyhole size={24} />
+          </span>
+          <a
+            href="/"
+            className="lg-btn-glass"
+            style={{ minHeight: 32, padding: "5px 12px", fontSize: 12 }}
+          >
+            <ArrowLeft size={13} /> Operations Hub
+          </a>
+        </div>
+        <span className="lg-live-tag" style={{ marginBottom: 10 }}>
+          ADVACON COMMAND CENTER
         </span>
-        <h1>{heading}</h1>
-        <p>Enter your PIN to continue.</p>
+        <h1 style={{ fontSize: "clamp(22px, 5vw, 28px)", fontWeight: 800, color: "#0f172a" }}>
+          {heading}
+        </h1>
+        <p style={{ color: "#64748b", fontSize: 14, marginTop: 6 }}>
+          Enter your 3-digit PIN to sign in to Admin, Viewer, or Supervisor portal.
+        </p>
         <form onSubmit={submit}>
           <label htmlFor="panel-pin">PIN</label>
           <input
@@ -62,7 +105,7 @@ export default function Login({destination="/survey",heading="Welcome to Site Su
             required
             disabled={!ready || busy}
             value={pin}
-            placeholder="Enter PIN"
+            placeholder="•••"
             onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
           />
           {error && (

@@ -1539,6 +1539,367 @@ tbody tr:hover {
   background: #16a34a !important;
 }
 
+/* ==========================================================================
+   UNIFIED LIQUID GLASS SUPERVISOR, SURVEY, PUBLIC QR & LOGIN PORTALS
+   Mobile, Tablet & Desktop Responsive
+   ========================================================================== */
+.lg-sup-shell {
+  min-height: 100dvh;
+  background: transparent !important;
+  color: #0f172a;
+}
+
+.lg-sup-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 35;
+  background: rgba(255, 255, 255, 0.84) !important;
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.075) !important;
+  box-shadow: 0 2px 12px rgba(4, 72, 133, 0.045) !important;
+}
+
+.lg-sup-topbar-inner {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lg-sup-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  min-width: 0;
+}
+
+.lg-sup-brand-copy {
+  min-width: 0;
+}
+
+.lg-sup-brand-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: clamp(15px, 3.8vw, 19px);
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.lg-sup-brand-sub {
+  font-size: 12px;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+.lg-sup-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.lg-sup-main {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 16px 16px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.lg-sup-nav-full {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.lg-sup-nav-full button {
+  justify-content: center;
+  min-height: 42px;
+  font-size: 13.5px;
+}
+
+/* HR Supervisor Portal — Liquid Glass Harmonization + Full-Width Desktop/Tablet */
+.hr-sup-page {
+  background: transparent !important;
+  font-family: var(--lg-font) !important;
+}
+
+.hr-sup-container {
+  max-width: 1480px !important;
+  padding: 14px 16px 108px !important;
+}
+
+.hr-sup-project-badge {
+  background: rgba(4, 72, 133, 0.09) !important;
+  border-color: rgba(4, 72, 133, 0.2) !important;
+  color: #044885 !important;
+}
+
+.hr-sup-stat,
+.hr-worker-card,
+.hr-att-search-pill {
+  background: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: blur(14px);
+  border-color: rgba(255, 255, 255, 0.94) !important;
+  box-shadow: 0 4px 16px rgba(4, 72, 133, 0.05), 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+}
+
+.hr-sup-stat.is-total .hr-sup-stat-num {
+  color: #044885 !important;
+}
+
+.hr-worker-avatar {
+  background: rgba(4, 72, 133, 0.1) !important;
+  color: #044885 !important;
+}
+
+.hr-sup-submit-dock {
+  background: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: blur(18px);
+}
+
+.hr-sup-submit-inner {
+  max-width: 1480px !important;
+}
+
+@media (min-width: 1200px) {
+  .hr-att-cards-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+
+/* KPI Supervisor Inline Form & Report Accordions — Liquid Glass #044885 */
+.kpi-inline-form,
+.kpi-submitted,
+.kpi-supervisor-reports,
+.kpi-form-editor {
+  background: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.94) !important;
+  border-radius: 20px !important;
+  box-shadow: var(--lg-shadow) !important;
+}
+
+.kpi-inline-form .form-section {
+  background: rgba(239, 246, 255, 0.52) !important;
+  border: 1px solid rgba(4, 72, 133, 0.1) !important;
+  border-radius: 16px !important;
+}
+
+.kpi-section-number {
+  background: linear-gradient(135deg, #044885 0%, #0b65b8 100%) !important;
+  border-radius: 9px !important;
+}
+
+.kpi-date-capsule {
+  background: rgba(4, 72, 133, 0.09) !important;
+  color: #044885 !important;
+  border-color: rgba(4, 72, 133, 0.2) !important;
+}
+
+.kpi-inline-form input,
+.kpi-inline-form textarea {
+  border-color: rgba(15, 23, 42, 0.11) !important;
+  background: rgba(255, 255, 255, 0.95) !important;
+}
+
+.kpi-inline-form input[readonly] {
+  background: #f1f5fb !important;
+  color: #475569 !important;
+}
+
+.kpi-inline-form .form-footer {
+  background: rgba(255, 255, 255, 0.92) !important;
+  backdrop-filter: blur(14px);
+}
+
+.kpi-inline-form .form-footer button,
+.kpi-submitted button {
+  background: linear-gradient(135deg, #044885 0%, #0b65b8 100%) !important;
+  border-radius: 999px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 6px 18px rgba(4, 72, 133, 0.25);
+}
+
+.kpi-mobile-report {
+  border-color: rgba(15, 23, 42, 0.08) !important;
+  border-radius: 15px !important;
+  background: #ffffff;
+}
+
+.kpi-mobile-report > button {
+  background: rgba(239, 246, 255, 0.6) !important;
+  color: #0f172a !important;
+}
+
+.kpi-submitted svg,
+.kpi-submission-receipt > svg {
+  color: #044885 !important;
+}
+
+/* Survey / Field Operations Modals, Cards, Bottom Bar & Forms — Liquid Glass #044885 */
+.records-card,
+.record-item,
+.modal {
+  background: rgba(255, 255, 255, 0.92) !important;
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.95) !important;
+  box-shadow: var(--lg-shadow) !important;
+}
+
+.choice-card {
+  background: rgba(239, 246, 255, 0.65) !important;
+  border: 1px solid rgba(4, 72, 133, 0.14) !important;
+  color: #044885 !important;
+}
+
+.choice-card:hover {
+  background: rgba(219, 234, 254, 0.72) !important;
+}
+
+.choice-card small,
+.detail-grid dt,
+.detail-heading p,
+.detail-description p,
+.detail-history small,
+.detail-history p {
+  color: #64748b !important;
+}
+
+.step-number {
+  background: rgba(4, 72, 133, 0.1) !important;
+  color: #044885 !important;
+  font-weight: 700;
+}
+
+.gps-state {
+  background: #fffbeb !important;
+  color: #92400e !important;
+  border: 1px solid #fde68a;
+}
+
+.gps-state.verified {
+  background: #ecfdf5 !important;
+  color: #065f46 !important;
+  border: 1px solid #a7f3d0;
+}
+
+.search-field {
+  background: rgba(255, 255, 255, 0.92) !important;
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  color: #044885 !important;
+}
+
+.segmented {
+  background: rgba(241, 245, 249, 0.92) !important;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+.segmented > button.selected,
+.segmented > button[aria-selected="true"] {
+  background: #ffffff !important;
+  color: #044885 !important;
+  font-weight: 700;
+}
+
+.filter-panel,
+.detail-grid,
+.import-preview {
+  background: rgba(239, 246, 255, 0.5) !important;
+  border: 1px solid rgba(4, 72, 133, 0.1);
+}
+
+.mobile-bottom {
+  background: rgba(255, 255, 255, 0.92) !important;
+  backdrop-filter: blur(20px);
+  border-top: 1px solid rgba(15, 23, 42, 0.08) !important;
+  box-shadow: 0 -6px 24px rgba(4, 72, 133, 0.08) !important;
+}
+
+.mobile-bottom button.active {
+  color: #044885 !important;
+}
+
+.report-map-pin span {
+  background: #044885 !important;
+}
+
+.google-maps-button,
+.compact-report footer button {
+  background: rgba(4, 72, 133, 0.1) !important;
+  color: #044885 !important;
+}
+
+/* Public QR Asset Lookup Portal — Liquid Glass #044885 */
+.ast-public-shell {
+  background: transparent !important;
+  min-height: 100dvh;
+}
+
+.ast-public-header {
+  background: rgba(255, 255, 255, 0.86) !important;
+  backdrop-filter: blur(18px);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.07) !important;
+}
+
+.ast-public-hero {
+  background: linear-gradient(135deg, #033564 0%, #044885 58%, #0d69bd 100%) !important;
+  border-radius: 22px 22px 0 0 !important;
+  color: #ffffff !important;
+}
+
+.ast-public-body {
+  background: rgba(255, 255, 255, 0.9) !important;
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.95) !important;
+  border-top: 0 !important;
+  border-radius: 0 0 22px 22px !important;
+  box-shadow: var(--lg-shadow) !important;
+}
+
+.ast-public-icon {
+  background: rgba(4, 72, 133, 0.1) !important;
+  color: #044885 !important;
+}
+
+@media (max-width: 640px) {
+  .lg-hide-xs {
+    display: none !important;
+  }
+  .lg-sup-hero-compact {
+    padding: 12px 14px !important;
+    gap: 10px !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+  }
+  .lg-sup-rings-compact {
+    gap: 8px !important;
+  }
+  .lg-sup-rings-compact .lg-ring-wrap,
+  .lg-sup-rings-compact .lg-ring-wrap svg {
+    width: 50px !important;
+    height: 50px !important;
+  }
+  .lg-sup-rings-compact .lg-ring-val {
+    font-size: 11.5px !important;
+  }
+  .lg-sup-main {
+    padding: 12px 12px 32px;
+  }
+  .hr-sup-container {
+    padding: 10px 10px 104px !important;
+  }
+}
+
 /* Mobile Slide-Over Drawer for LgShell */
 .lg-drawer-backdrop {
   display: none;

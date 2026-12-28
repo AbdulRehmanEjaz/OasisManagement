@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, Lock, LogOut, RotateCcw, Search, Send, X } from "lucide-react";
+import { LgDonutRing, LgLiveClock } from "@/components/ui/liquid-glass";
 import {
   AttendanceStatus,
   HrAttendance,
@@ -445,18 +446,30 @@ export default function SupervisorAttendanceView({
 
   const markedWorkersCount = workerStats.total - workerStats.unmarked;
   const progressPct = workerStats.total > 0 ? Math.round((markedWorkersCount / workerStats.total) * 100) : 0;
+  const presencePct =
+    workerStats.present + workerStats.absent > 0
+      ? Math.round((workerStats.present / (workerStats.present + workerStats.absent)) * 100)
+      : 0;
   const hasAnyMarkedInMode = currentStats.total - currentStats.unmarked > 0;
 
   return (
-    <div className="hr-sup-page" dir="ltr">
-      <header className="hr-sup-topbar">
-        <div className="hr-sup-topbar-inner">
-          <div className="hr-sup-title-group">
-            <h1 className="hr-sup-title">Mark Attendance | تسجيل الحضور</h1>
-            <div className="hr-sup-subtitle">
-              <span>{profile.name} · {readableDate}</span>
-              {project?.name && <span className="hr-sup-project-badge">{project.name}</span>}
-              {isFri && <span className="hr-sup-fri-badge">Friday · يوم الجمعة</span>}
+    <div className="hr-sup-page lg-sup-shell" dir="ltr">
+      <header className="hr-sup-topbar lg-sup-topbar">
+        <div className="hr-sup-topbar-inner lg-sup-topbar-inner">
+          <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0, flex: 1 }}>
+            <a href="/" className="lg-brand-mark" aria-label="Operations Hub" style={{ width: 36, height: 36, textDecoration: "none" }}>
+              A
+            </a>
+            <div className="hr-sup-title-group">
+              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <h1 className="hr-sup-title">Mark Attendance | تسجيل الحضور</h1>
+                <span className="lg-live-tag lg-hide-xs">LIVE · 2.0</span>
+              </div>
+              <div className="hr-sup-subtitle">
+                <span>{profile.name} · {readableDate}</span>
+                {project?.name && <span className="hr-sup-project-badge">{project.name}</span>}
+                {isFri && <span className="hr-sup-fri-badge">Friday · يوم الجمعة</span>}
+              </div>
             </div>
           </div>
           <button type="button" className="hr-sup-logout" onClick={onLogout} title="Logout | خروج">
@@ -468,6 +481,28 @@ export default function SupervisorAttendanceView({
       </header>
 
       <main className="hr-sup-container">
+        {/* Compact Liquid Glass Hero Strip (Full on Tablet/Desktop, ultra-sleek on Mobile) */}
+        <section className="lg-hero lg-sup-hero-compact" aria-label="Live attendance overview">
+          <div>
+            <div className="lg-hero-live">
+              <span className="lg-pulse-dot" />
+              <span>LIVE · SUPERVISOR ATTENDANCE PORTAL</span>
+            </div>
+            <h2 className="lg-hero-headline" style={{ fontSize: "clamp(17px, 2vw, 23px)" }}>
+              {workerStats.present} of {workerStats.total} workers present today
+            </h2>
+            <p className="lg-hero-sub" style={{ marginTop: 3 }}>
+              {markedWorkersCount} marked · {workerStats.unmarked} unmarked remaining · {project?.name || "Assigned Site"}
+            </p>
+          </div>
+          <div className="lg-hide-xs">
+            <LgLiveClock />
+          </div>
+          <div className="lg-hero-rings lg-sup-rings-compact">
+            <LgDonutRing value={presencePct} label="PRESENCE" color="#16a34a" />
+            <LgDonutRing value={progressPct} label="MARKED" color="#044885" />
+          </div>
+        </section>
         {isLocked && (
           <div
             style={{

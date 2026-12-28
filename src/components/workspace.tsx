@@ -39,7 +39,7 @@ import SubmissionControl from './submission-control';
 import PalmReports,{PalmDetail} from './palm-reports';
 import OverviewReportMap from "./overview-report-map";
 import { allowedViews, canReadReports, canSubmit } from "@/lib/access-policy";
-import { LgHeroBanner, LgPanelSwitcher } from "./ui/liquid-glass";
+import { LgHeroBanner, LgShell, type LgNavGroup } from "./ui/liquid-glass";
 
 type View =
   | "palms"
@@ -282,123 +282,63 @@ export default function Workspace({
     ...(admin ? (["reports-management", "submission-control", "notifications", "users"] as View[]) : []),
     "settings",
   ].filter((v) => panelViews.includes(v)) as View[];
+
+  const surveyNavLabel = (v: View) =>
+    v === "waste"
+      ? "Waste Tracking"
+      : v === "facilities"
+        ? "Facilities Tracking"
+        : v === "users"
+          ? "Users & PINs"
+          : labels[v];
+
+  const surveyNavGroups: LgNavGroup[] = [
+    {
+      title: "OVERVIEW",
+      items: navs
+        .filter((v) => v === "dashboard")
+        .map((v) => ({ id: v, label: surveyNavLabel(v), icon: icons[v as keyof typeof icons] || LayoutDashboard })),
+    },
+    {
+      title: "FIELD OPERATIONS",
+      items: navs
+        .filter((v) => ["waste", "facilities", "palms"].includes(v))
+        .map((v) => ({ id: v, label: surveyNavLabel(v), icon: icons[v as keyof typeof icons] || Building2 })),
+    },
+    {
+      title: "MANAGEMENT",
+      items: navs
+        .filter((v) => ["reports-management", "submission-control", "notifications", "users", "settings"].includes(v))
+        .map((v) => ({ id: v, label: surveyNavLabel(v), icon: icons[v as keyof typeof icons] || Settings })),
+    },
+  ].filter((g) => g.items.length > 0);
+
+  const activeSurveyNav = view === "inspections" ? "facilities" : view;
+
   return (
-    <main className="app-shell">
-      <a className="hub-return" href="/">← All dashboards</a>
-      <header className="topbar">
-        <a className="brand panel-brand" href="/" aria-label="Back to Operations Hub">
-          <img src="/branding/advacon-alula-oasis-transparent.png" width="330" height="110" alt="ADVACON and AlUla Oasis Management" />
-        </a>
-        <div className="top-tools">
-          <div className="workspace-label">
-            <span className="online-dot" />
-            Site Survey
-          </div>
-          <div className="top-divider" />
-          <LgPanelSwitcher active="survey" />
-          <div className="top-actions">
-            {admin && (
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Notifications"
-                onClick={() => navigate("notifications")}
-              >
-                <Bell size={20} />
-              </Button>
-            )}
-            <button
-              className="avatar"
-              title={profile?.full_name || "Setup required"}
-              aria-label={
-                admin
-                  ? "Profile settings"
-                  : viewer
-                    ? "Viewer panel"
-                    : "Supervisor panel"
-              }
-              onClick={() => navigate(admin ? "settings" : "dashboard")}
-            >
-              {profile ? (
-                profile.full_name
-                  .split(" ")
-                  .map((n) => n[0])
-                  .slice(0, 2)
-                  .join("")
-              ) : (
-                <Leaf size={20} />
-              )}
-            </button>
-            {profile && (
-              <div className="user-label">
-                <strong>{profile.full_name}</strong>
-                <small>
-                  {admin
-                    ? "Admin panel"
-                    : viewer
-                      ? "Viewer panel"
-                      : "Supervisor panel"}
-                </small>
-              </div>
-            )}
-            <Button
-              className="menu-toggle"
-              variant="ghost"
-              size="icon"
-              aria-label="Toggle navigation"
-              aria-expanded={menu}
-              aria-controls="panel-navigation"
-              onClick={() => setMenu(!menu)}
-            >
-              {menu ? <X size={20} /> : <Menu size={20} />}
-            </Button>
-          </div>
-        </div>
-      </header>
-      <div className="app-grid">
-        <aside id="panel-navigation" className={`sidebar ${menu ? "sidebar-open" : ""}`}>
-          <div className="sidebar-main">
-            <nav>
-              {navs.map((v) => {
-                const Icon = icons[v as keyof typeof icons] || Building2;
-                return (
-                  <button
-                    key={v}
-                    className={
-                      view === v ||
-                      (v === "facilities" && view === "inspections")
-                        ? "active"
-                        : ""
-                    }
-                    onClick={() => navigate(v)}
-                  >
-                    <Icon size={19} />
-                    <span>
-                      {v === "waste"
-                        ? "Waste tracking"
-                        : v === "facilities"
-                          ? "Facilities tracking"
-                          : v === "users"
-                            ? "Users & PINs"
-                            : labels[v]}
-                    </span>
-                    {v === view && <span className="nav-dot" />}
-                  </button>
-                );
-              })}
-            </nav>
-            <div className="sidebar-bottom">
-              {profile && (
-                <button onClick={logout}>
-                  <LogOut size={18} />
-                  Sign out
-                  <ArrowUpRight size={16} />
-                </button>
-              )}
-            </div>
-          </div>
-        </aside>
-        <section className="main-content">
+    <div style={{ minHeight: "100dvh", paddingBottom: 74 }}>
+      <LgShell
+        activePanel="survey"
+        brandTitle="ADVACON Survey"
+        brandSub="FIELD OPERATIONS"
+        navGroups={surveyNavGroups}
+        activeNavId={activeSurveyNav}
+        onSelectNav={(id) => navigate(id as View)}
+        userName={profile?.full_name || "ADVACON User"}
+        userRole={admin ? "Admin Panel" : viewer ? "Viewer Panel" : "Supervisor Panel"}
+        onLogout={() => void logout()}
+        searchPlaceholder="Search report number or facility…"
+        searchValue={search}
+        onSearchChange={(val) => {
+          setSearch(val);
+          setPage(0);
+        }}
+        promoEyebrow="SITE SURVEY"
+        promoTitle={admin ? "Admin Command Center" : viewer ? "Live Field Viewer" : "Supervisor Field Portal"}
+        promoActionLabel="Back to Operations Hub"
+        promoHref="/"
+      >
+        <section className="main-content" style={{ minWidth: 0 }}>
           {!configured && view !== "settings" && (
             <div className="setup-banner">
               <ShieldCheck size={19} />
@@ -418,24 +358,27 @@ export default function Workspace({
               )}
             </div>
           )}
-          <div className="page-heading">
-            <div>
-              <h1>
-                {view === "dashboard"
-                  ? admin
-                    ? "Admin panel"
-                    : viewer
-                      ? "Viewer panel"
-                      : "Supervisor panel"
-                  : labels[view]}
-              </h1>
-              <p>
+          <div className="lg-page-bar" style={{ marginBottom: 14 }}>
+            <div className="lg-page-heading">
+              <div className="lg-page-title-row">
+                <h1>
+                  {view === "dashboard"
+                    ? admin
+                      ? "Site Survey · Command Center"
+                      : viewer
+                        ? "Site Survey · Viewer Portal"
+                        : "Site Survey · Supervisor Portal"
+                    : labels[view]}
+                </h1>
+                <span className="lg-live-tag">LIVE · 2.0</span>
+              </div>
+              <p className="lg-page-subtitle">
                 {view === "dashboard"
                   ? viewer
-                    ? "View reports and explore site maps."
+                    ? "View reports and explore verified GPS site maps."
                     : supervisorPanel
-                      ? "Submit site information, photos, and verified locations."
-                      : "Manage records, users, and panel access."
+                      ? "Submit site information, photos, and verified GPS locations."
+                      : "Manage field reports, maps, users, and panel access."
                   : view === "palms" ? "Record date palm photographs and GPS locations." : view === "submission-control" ? "Manage submission and Viewer access for each Survey category." : view === "waste"
                     ? viewer
                       ? "Review waste reports and site locations."
@@ -454,29 +397,38 @@ export default function Workspace({
               </p>
             </div>
             {submitAllowed && (
-              <div className="heading-actions">
-                {supervisorPanel && <div className="segmented supervisor-report-tabs" role="tablist" aria-label="My reports"><button role="tab" aria-selected={view === "waste"} className={view === "waste" ? "selected" : ""} onClick={() => navigate("waste")}>My Waste Reports</button><button role="tab" aria-selected={view === "inspections"} className={view === "inspections" ? "selected" : ""} onClick={() => navigate("inspections")}>My Facilities Reports</button><button role="tab" aria-selected={view==="palms"} onClick={()=>navigate("palms")}>My Date Palms Reports</button></div>}
-          {view === "dashboard" ? (
-                  <Button onClick={() => setChooser(true)}>
-                    <Plus size={18} />
-                    New report
-                  </Button>
+              <div className="lg-page-actions">
+                {supervisorPanel && (
+                  <div className="lg-subtabs" role="tablist" aria-label="My reports">
+                    <button type="button" role="tab" aria-selected={view === "waste"} className={view === "waste" ? "active" : ""} onClick={() => navigate("waste")}>My Waste</button>
+                    <button type="button" role="tab" aria-selected={view === "inspections"} className={view === "inspections" ? "active" : ""} onClick={() => navigate("inspections")}>My Facilities</button>
+                    <button type="button" role="tab" aria-selected={view === "palms"} className={view === "palms" ? "active" : ""} onClick={() => navigate("palms")}>My Date Palms</button>
+                  </div>
+                )}
+                {view === "dashboard" ? (
+                  <button type="button" className="lg-btn-primary" onClick={() => setChooser(true)}>
+                    <Plus size={16} /> New Report
+                  </button>
                 ) : ["waste", "inspections", "palms"].includes(view) ? (
-                  <Button
+                  <button
+                    type="button"
+                    className="lg-btn-primary"
                     onClick={() =>
                       openReportForm(view === "palms" ? "palms" : view === "waste" ? "waste" : "inspection")
                     }
                   >
-                    <Plus size={18} />
-                    {view === "palms" ? "New Date Palms report" : view === "waste" ? "New waste report" : "New inspection"}
-                  </Button>
+                    <Plus size={16} />
+                    {view === "palms" ? "New Date Palms Report" : view === "waste" ? "New Waste Report" : "New Inspection"}
+                  </button>
                 ) : view === "facilities" ? (
-                  <Button
+                  <button
+                    type="button"
+                    className="lg-btn-primary"
                     onClick={() => openReportForm(admin ? "facility" : "inspection")}
                   >
-                    <Plus size={18} />
-                    {admin ? "Register facility" : "New inspection"}
-                  </Button>
+                    <Plus size={16} />
+                    {admin ? "Register Facility" : "New Inspection"}
+                  </button>
                 ) : null}
               </div>
             )}
@@ -1048,7 +1000,7 @@ export default function Workspace({
             </>
           )}
         </section>
-      </div>
+      </LgShell>
       <nav
         className={
           "mobile-bottom " + (supervisorPanel ? "submit-navigation" : "")
@@ -1271,7 +1223,7 @@ export default function Workspace({
           </div>
         </Modal>
       )}
-    </main>
+    </div>
   );
 }
 function SettingsPanel({
