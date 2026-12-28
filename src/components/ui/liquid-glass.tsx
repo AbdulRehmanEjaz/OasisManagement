@@ -131,15 +131,19 @@ export function LgHeroBanner({
   liveText = "LIVE · UPDATED JUST NOW",
   headline,
   subtitle,
-  rings,
+  rings = [],
 }: {
   liveText?: string;
   headline: string;
   subtitle: string;
-  rings: Array<{ value: number; label: string; color: string; suffix?: string }>;
+  rings?: Array<{ value: number; label: string; color: string; suffix?: string }>;
 }) {
+  const hasRings = rings.length > 0;
   return (
-    <section className="lg-hero" aria-label="Live Command Overview">
+    <section
+      className={`lg-hero${hasRings ? "" : " no-rings"}`}
+      aria-label="Live Command Overview"
+    >
       <div>
         <div className="lg-hero-live">
           <span className="lg-pulse-dot" />
@@ -151,17 +155,19 @@ export function LgHeroBanner({
 
       <LgLiveClock />
 
-      <div className="lg-hero-rings">
-        {rings.map((ring) => (
-          <LgDonutRing
-            key={ring.label}
-            value={ring.value}
-            label={ring.label}
-            color={ring.color}
-            suffix={ring.suffix}
-          />
-        ))}
-      </div>
+      {hasRings && (
+        <div className="lg-hero-rings">
+          {rings.map((ring) => (
+            <LgDonutRing
+              key={ring.label}
+              value={ring.value}
+              label={ring.label}
+              color={ring.color}
+              suffix={ring.suffix}
+            />
+          ))}
+        </div>
+      )}
     </section>
   );
 }

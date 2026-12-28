@@ -145,24 +145,6 @@ export default function SupervisorPanel({
                 )
           }
           subtitle={`${today} · ${t("Riyadh time", "بتوقيت الرياض")} · ${reports.length} ${t("total reports submitted", "إجمالي التقارير المرسلة")}`}
-          rings={[
-            {
-              value: submitted ? 100 : 0,
-              label: t("TODAY", "اليوم"),
-              color: submitted ? "#16a34a" : "#f59e0b",
-            },
-            {
-              value: Math.min(100, reports.length > 0 ? 100 : 0),
-              label: `${reports.length} ${t("LOGGED", "تقارير")}`,
-              color: "#044885",
-              suffix: "%",
-            },
-            {
-              value: 100,
-              label: t("SYNCED", "متصل"),
-              color: "#0ea5e9",
-            },
-          ]}
         />
 
         <nav

@@ -691,6 +691,10 @@ textarea:focus-visible {
   gap: 24px;
 }
 
+.lg-hero.no-rings {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
 .lg-hero-live {
   display: inline-flex;
   align-items: center;
