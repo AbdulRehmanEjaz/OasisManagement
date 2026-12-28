@@ -12,6 +12,7 @@ import {
   todayStr,
 } from "@/lib/hr/types";
 import {
+  downloadWorkersTemplateXlsx,
   exportBrandedTableExcel,
   exportBrandedTablePdf,
   readXlsxRows,
@@ -51,19 +52,27 @@ export default function WorkersView({
   const [deactivateTarget, setDeactivateTarget] = useState<HrWorker | null>(null);
   const [saving, setSaving] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [importing, setImporting] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const exportMenuRef = useRef<HTMLDivElement>(null);
+  const importMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!exportOpen) return;
+    if (!exportOpen && !importOpen) return;
     const onDocClick = (ev: MouseEvent) => {
       if (exportMenuRef.current && !exportMenuRef.current.contains(ev.target as Node)) {
         setExportOpen(false);
       }
+      if (importMenuRef.current && !importMenuRef.current.contains(ev.target as Node)) {
+        setImportOpen(false);
+      }
     };
     const onKey = (ev: KeyboardEvent) => {
-      if (ev.key === "Escape") setExportOpen(false);
+      if (ev.key === "Escape") {
+        setExportOpen(false);
+        setImportOpen(false);
+      }
     };
     document.addEventListener("mousedown", onDocClick);
     document.addEventListener("keydown", onKey);
@@ -71,7 +80,7 @@ export default function WorkersView({
       document.removeEventListener("mousedown", onDocClick);
       document.removeEventListener("keydown", onKey);
     };
-  }, [exportOpen]);
+  }, [exportOpen, importOpen]);
 
   const today = todayStr();
   const projMap = useMemo(() => new Map(projects.map((p) => [p.id, p.name])), [projects]);
@@ -369,14 +378,89 @@ export default function WorkersView({
                 style={{ display: "none" }}
                 onChange={handleImportXlsx}
               />
-              <button
-                type="button"
-                className="hr-btn hr-btn-secondary"
-                disabled={importing}
-                onClick={() => fileRef.current?.click()}
-              >
-                <Upload size={15} /> {importing ? "Importing..." : "Import Excel (.xlsx)"}
-              </button>
+              <div ref={importMenuRef} style={{ position: "relative" }}>
+                <button
+                  type="button"
+                  className="hr-btn hr-btn-secondary"
+                  disabled={importing}
+                  aria-haspopup="menu"
+                  aria-expanded={importOpen}
+                  onClick={() => setImportOpen((v) => !v)}
+                >
+                  <Upload size={15} /> {importing ? "Importing..." : "Import Excel"} <ChevronDown size={14} />
+                </button>
+                {importOpen && (
+                  <div
+                    role="menu"
+                    style={{
+                      position: "absolute",
+                      right: 0,
+                      top: "calc(100% + 6px)",
+                      minWidth: 215,
+                      background: "#ffffff",
+                      border: "1px solid rgba(15, 23, 42, 0.1)",
+                      borderRadius: 14,
+                      padding: 6,
+                      boxShadow: "0 14px 36px rgba(4, 72, 133, 0.14)",
+                      zIndex: 45,
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 4,
+                    }}
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setImportOpen(false);
+                        void downloadWorkersTemplateXlsx({
+                          projects: projects.map((p) => p.name),
+                          companies: companyOptions,
+                          supervisors: supervisorOptions,
+                        });
+                      }}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 8,
+                        width: "100%",
+                        padding: "9px 12px",
+                        borderRadius: 10,
+                        background: "transparent",
+                        color: "#0f172a",
+                        fontSize: 13,
+                        fontWeight: 600,
+                        textAlign: "left",
+                      }}
+                    >
+                      <FileSpreadsheet size={15} color="#044885" /> Download Template (.xlsx)
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setImportOpen(false);
+                        fileRef.current?.click();
+                      }}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 8,
+                        width: "100%",
+                        padding: "9px 12px",
+                        borderRadius: 10,
+                        background: "transparent",
+                        color: "#0f172a",
+                        fontSize: 13,
+                        fontWeight: 600,
+                        textAlign: "left",
+                      }}
+                    >
+                      <Upload size={15} color="#16a34a" /> Upload Filled (.xlsx)
+                    </button>
+                  </div>
+                )}
+              </div>
               <button type="button" className="hr-btn" onClick={() => setEditing({ ...EMPTY_W })}><Plus size={16} /> Add Worker</button>
             </>
           )}

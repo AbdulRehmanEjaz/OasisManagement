@@ -192,6 +192,223 @@ export async function exportBrandedTableExcel(opts: {
   );
 }
 
+function addReferenceSheet(
+  wb: ExcelJS.Workbook,
+  opts: { projects: string[]; companies: string[]; supervisors: string[] },
+) {
+  const ref = wb.addWorksheet("Reference Lists");
+  const header = ref.addRow(["Projects", "Companies", "Supervisors", "Valid Status"]);
+  header.eachCell((cell) => {
+    cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 10 };
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF044885" } };
+    cell.alignment = { horizontal: "center", vertical: "middle" };
+  });
+  const statuses = ["active", "inactive"];
+  const maxRows = Math.max(
+    opts.projects.length,
+    opts.companies.length,
+    opts.supervisors.length,
+    statuses.length,
+    1,
+  );
+  for (let i = 0; i < maxRows; i++) {
+    ref.addRow([
+      opts.projects[i] || "",
+      opts.companies[i] || "",
+      opts.supervisors[i] || "",
+      statuses[i] || "",
+    ]);
+  }
+  ref.getColumn(1).width = 28;
+  ref.getColumn(2).width = 26;
+  ref.getColumn(3).width = 24;
+  ref.getColumn(4).width = 16;
+}
+
+export async function downloadWorkersTemplateXlsx(opts: {
+  projects: string[];
+  companies: string[];
+  supervisors: string[];
+}) {
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet("Workers", { views: [{ state: "frozen", ySplit: 1 }] });
+  const headers = [
+    "Full Name *",
+    "Worker ID *",
+    "Position *",
+    "Company",
+    "Project",
+    "Supervisor",
+    "Status",
+  ];
+  const headerRow = ws.addRow(headers);
+  headerRow.height = 24;
+  headerRow.eachCell((cell) => {
+    cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 10 };
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF044885" } };
+    cell.alignment = { horizontal: "center", vertical: "middle" };
+  });
+
+  // 1 sample row (replace or add rows below)
+  const sample = ws.addRow([
+    "Muhammad Ali",
+    "257820693",
+    "Labour",
+    opts.companies[0] || "ADVACON",
+    opts.projects[0] || "",
+    opts.supervisors[0] || "",
+    "active",
+  ]);
+  sample.eachCell((cell) => {
+    cell.font = { size: 10, italic: true, color: { argb: "FF475569" } };
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF3F7FC" } };
+  });
+
+  addReferenceSheet(wb, opts);
+
+  // Add Excel dropdown validations for rows 2..500
+  for (let r = 2; r <= 500; r++) {
+    if (opts.companies.length > 0) {
+      ws.getCell(`D${r}`).dataValidation = {
+        type: "list",
+        allowBlank: true,
+        formulae: [`'Reference Lists'!$B$2:$B$${opts.companies.length + 1}`],
+      };
+    }
+    if (opts.projects.length > 0) {
+      ws.getCell(`E${r}`).dataValidation = {
+        type: "list",
+        allowBlank: true,
+        formulae: [`'Reference Lists'!$A$2:$A$${opts.projects.length + 1}`],
+      };
+    }
+    if (opts.supervisors.length > 0) {
+      ws.getCell(`F${r}`).dataValidation = {
+        type: "list",
+        allowBlank: true,
+        formulae: [`'Reference Lists'!$C$2:$C$${opts.supervisors.length + 1}`],
+      };
+    }
+    ws.getCell(`G${r}`).dataValidation = {
+      type: "list",
+      allowBlank: true,
+      formulae: [`'Reference Lists'!$D$2:$D$3`],
+    };
+  }
+
+  ws.columns = [
+    { width: 26 },
+    { width: 16 },
+    { width: 18 },
+    { width: 22 },
+    { width: 26 },
+    { width: 22 },
+    { width: 12 },
+  ];
+
+  const buf = await wb.xlsx.writeBuffer();
+  downloadBlob(
+    new Blob([buf], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    }),
+    "advacon-workers-template.xlsx",
+  );
+}
+
+export async function downloadEquipmentTemplateXlsx(opts: {
+  projects: string[];
+  companies: string[];
+  supervisors: string[];
+}) {
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet("Equipment", { views: [{ state: "frozen", ySplit: 1 }] });
+  const headers = [
+    "Equipment Name *",
+    "Plate No",
+    "Driver Name",
+    "Driver ID",
+    "Supervisor",
+    "Company",
+    "Project",
+    "Daily Rate (SAR)",
+    "Status",
+  ];
+  const headerRow = ws.addRow(headers);
+  headerRow.height = 24;
+  headerRow.eachCell((cell) => {
+    cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 10 };
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF044885" } };
+    cell.alignment = { horizontal: "center", vertical: "middle" };
+  });
+
+  const sample = ws.addRow([
+    "Wheel Loader",
+    "ABC 1234",
+    "Khalid Ahmad",
+    "2386922625",
+    opts.supervisors[0] || "",
+    opts.companies[0] || "ADVACON",
+    opts.projects[0] || "",
+    650,
+    "active",
+  ]);
+  sample.eachCell((cell) => {
+    cell.font = { size: 10, italic: true, color: { argb: "FF475569" } };
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF3F7FC" } };
+  });
+
+  addReferenceSheet(wb, opts);
+
+  for (let r = 2; r <= 500; r++) {
+    if (opts.supervisors.length > 0) {
+      ws.getCell(`E${r}`).dataValidation = {
+        type: "list",
+        allowBlank: true,
+        formulae: [`'Reference Lists'!$C$2:$C$${opts.supervisors.length + 1}`],
+      };
+    }
+    if (opts.companies.length > 0) {
+      ws.getCell(`F${r}`).dataValidation = {
+        type: "list",
+        allowBlank: true,
+        formulae: [`'Reference Lists'!$B$2:$B$${opts.companies.length + 1}`],
+      };
+    }
+    if (opts.projects.length > 0) {
+      ws.getCell(`G${r}`).dataValidation = {
+        type: "list",
+        allowBlank: true,
+        formulae: [`'Reference Lists'!$A$2:$A$${opts.projects.length + 1}`],
+      };
+    }
+    ws.getCell(`I${r}`).dataValidation = {
+      type: "list",
+      allowBlank: true,
+      formulae: [`'Reference Lists'!$D$2:$D$3`],
+    };
+  }
+
+  ws.columns = [
+    { width: 24 },
+    { width: 15 },
+    { width: 22 },
+    { width: 16 },
+    { width: 22 },
+    { width: 22 },
+    { width: 26 },
+    { width: 16 },
+    { width: 12 },
+  ];
+
+  const buf = await wb.xlsx.writeBuffer();
+  downloadBlob(
+    new Blob([buf], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    }),
+    "advacon-equipment-template.xlsx",
+  );
+}
+
 export async function exportTimesheetExcel(opts: {
   title: string;
   month: string;

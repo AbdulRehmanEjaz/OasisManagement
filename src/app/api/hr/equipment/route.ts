@@ -18,6 +18,42 @@ export async function POST(req: NextRequest) {
   try {
     const { db } = await requireHr(["admin"]);
     const b = (await req.json()) as Record<string, unknown>;
+
+    if (Array.isArray(b.equipment)) {
+      const list = b.equipment as Array<Record<string, unknown>>;
+      const stmts = [];
+      for (const item of list) {
+        const name = String(item.name || "").trim();
+        if (!name) continue;
+        const status = item.status === "inactive" ? "inactive" : "active";
+        const dailyRate = Number(item.daily_rate || 0) || 0;
+        stmts.push(
+          db
+            .prepare(
+              `INSERT INTO hr_equipment(id,name,plate_no,driver_name,driver_id,supervisor,company,project_id,daily_rate,status)
+               VALUES(?,?,?,?,?,?,?,?,?,?)`,
+            )
+            .bind(
+              randomUUID(),
+              name,
+              String(item.plate_no || "").trim(),
+              String(item.driver_name || "").trim(),
+              String(item.driver_id || "").trim(),
+              String(item.supervisor || "").trim(),
+              String(item.company || "").trim(),
+              String(item.project_id || "").trim(),
+              dailyRate,
+              status,
+            ),
+        );
+      }
+      if (stmts.length === 0) throw new HttpError("No valid equipment rows provided", 400);
+      for (let i = 0; i < stmts.length; i += 100) {
+        await db.batch(stmts.slice(i, i + 100));
+      }
+      return NextResponse.json({ imported: stmts.length }, { status: 201 });
+    }
+
     const name = String(b.name || "").trim();
     if (!name) throw new HttpError("Equipment name is required", 400);
     const id = randomUUID();
