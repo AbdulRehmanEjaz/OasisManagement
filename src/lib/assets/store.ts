@@ -105,7 +105,7 @@ export async function assetsLogin(db: D1Database, pin: string) {
   const role = ASSETS_PINS[clean];
   if (!role) throw new HttpError("Incorrect PIN. Try again.", 401);
   const token = randomBytes(32).toString("base64url");
-  const expiresAt = Math.floor(Date.now() / 1000) + 28800;
+  const expiresAt = Math.floor(Date.now() / 1000) + 2592000;
   await db
     .prepare(
       `INSERT INTO assets_sessions (token_hash, role, expires_at) VALUES (?, ?, ?)`,
@@ -129,16 +129,46 @@ export async function requireAssets(
   const db = await getAssetsDb();
   const jar = await cookies();
   const token = jar.get(assetsCookieName())?.value || "";
-  if (!token) throw new HttpError("Unauthorized", 401);
+  if (!token) {
+    throw new HttpError(
+      "Your Assets session cookie is missing. Please sign in again at /assets/login.",
+      401,
+    );
+  }
   const now = Math.floor(Date.now() / 1000);
+  const hash = tokenHash(token);
   const row = await db
     .prepare(
-      `SELECT role FROM assets_sessions WHERE token_hash = ? AND expires_at > ?`,
+      `SELECT role, expires_at FROM assets_sessions WHERE token_hash = ?`,
     )
-    .bind(tokenHash(token), now)
-    .first<{ role: AssetsRole }>();
-  if (!row) throw new HttpError("Unauthorized", 401);
-  if (admin && row.role !== "admin") throw new HttpError("Forbidden", 403);
+    .bind(hash)
+    .first<{ role: AssetsRole; expires_at: number }>();
+  if (!row) {
+    throw new HttpError(
+      "Your Assets session is invalid or was signed out. Please sign in again at /assets/login.",
+      401,
+    );
+  }
+  if (row.expires_at <= now) {
+    throw new HttpError(
+      "Your Assets session has expired. Please refresh and sign in again at /assets/login.",
+      401,
+    );
+  }
+  // Sliding refresh so active users don't get timed out mid-form
+  if (row.expires_at - now < 2500000) {
+    await db
+      .prepare(`UPDATE assets_sessions SET expires_at = ? WHERE token_hash = ?`)
+      .bind(now + 2592000, hash)
+      .run()
+      .catch(() => {});
+  }
+  if (admin && row.role !== "admin") {
+    throw new HttpError(
+      "Viewer accounts are read-only. Sign in with the Admin PIN to create or edit assets.",
+      403,
+    );
+  }
   return {
     db,
     profile: {

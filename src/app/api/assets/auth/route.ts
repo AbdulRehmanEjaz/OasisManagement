@@ -32,9 +32,9 @@ export async function POST(req: NextRequest) {
     jar.set(cookieName, token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
-      sameSite: "strict",
+      sameSite: "lax",
       path: "/",
-      maxAge: 28800,
+      maxAge: 2592000,
     });
     return json({ ok: true, role });
   } catch (e) {

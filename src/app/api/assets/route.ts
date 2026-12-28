@@ -32,7 +32,11 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    if (!isSameOrigin(req)) throw new HttpError("FORBIDDEN", 403);
+    if (!isSameOrigin(req))
+      throw new HttpError(
+        "Blocked cross-origin request. Please reload the page and try again.",
+        403,
+      );
     const { db } = await requireAssets(true);
     const body = await req.json();
     const action = z
