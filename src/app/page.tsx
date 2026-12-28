@@ -1,5 +1,4 @@
 import HubClock from "@/components/hub-clock";
-import { LgHeroBanner } from "@/components/ui/liquid-glass";
 import {
   ArrowUpRight,
   Recycle,
@@ -124,17 +123,6 @@ export default async function Home({
         </a>
         <HubClock />
       </header>
-
-      <LgHeroBanner
-        liveText="LIVE · ADVACON CLOUD COMMAND CENTER"
-        headline="Clarity for every part of the field."
-        subtitle="All 5 operational dashboards connected in one unified Liquid Glass workspace — real-time field surveys, farm KPIs, manpower attendance, fleet registry, and asset tracking."
-        rings={[
-          { value: 100, label: "UPTIME", color: "#16a34a" },
-          { value: 100, label: "5 PANELS", color: "#044885" },
-          { value: 100, label: "LIVE SYNC", color: "#0ea5e9" },
-        ]}
-      />
 
       <section className="hub-cards" aria-label="Operations dashboards">
         {WORKSPACES.map((w) => (
