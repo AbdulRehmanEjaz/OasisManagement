@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, Lock, LogOut, RotateCcw, Search, Send, X } from "lucide-react";
-import { LgDonutRing, LgLiveClock } from "@/components/ui/liquid-glass";
 import {
   AttendanceStatus,
   HrAttendance,
@@ -446,10 +445,6 @@ export default function SupervisorAttendanceView({
 
   const markedWorkersCount = workerStats.total - workerStats.unmarked;
   const progressPct = workerStats.total > 0 ? Math.round((markedWorkersCount / workerStats.total) * 100) : 0;
-  const presencePct =
-    workerStats.present + workerStats.absent > 0
-      ? Math.round((workerStats.present / (workerStats.present + workerStats.absent)) * 100)
-      : 0;
   const hasAnyMarkedInMode = currentStats.total - currentStats.unmarked > 0;
 
   return (
@@ -481,28 +476,6 @@ export default function SupervisorAttendanceView({
       </header>
 
       <main className="hr-sup-container">
-        {/* Compact Liquid Glass Hero Strip (Full on Tablet/Desktop, ultra-sleek on Mobile) */}
-        <section className="lg-hero lg-sup-hero-compact" aria-label="Live attendance overview">
-          <div>
-            <div className="lg-hero-live">
-              <span className="lg-pulse-dot" />
-              <span>LIVE · SUPERVISOR ATTENDANCE PORTAL</span>
-            </div>
-            <h2 className="lg-hero-headline" style={{ fontSize: "clamp(17px, 2vw, 23px)" }}>
-              {workerStats.present} of {workerStats.total} workers present today
-            </h2>
-            <p className="lg-hero-sub" style={{ marginTop: 3 }}>
-              {markedWorkersCount} marked · {workerStats.unmarked} unmarked remaining · {project?.name || "Assigned Site"}
-            </p>
-          </div>
-          <div className="lg-hide-xs">
-            <LgLiveClock />
-          </div>
-          <div className="lg-hero-rings lg-sup-rings-compact">
-            <LgDonutRing value={presencePct} label="PRESENCE" color="#16a34a" />
-            <LgDonutRing value={progressPct} label="MARKED" color="#044885" />
-          </div>
-        </section>
         {isLocked && (
           <div
             style={{
