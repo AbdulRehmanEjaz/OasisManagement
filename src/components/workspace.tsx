@@ -40,6 +40,7 @@ import PalmReports,{PalmDetail} from './palm-reports';
 import OverviewReportMap from "./overview-report-map";
 import { allowedViews, canReadReports, canSubmit } from "@/lib/access-policy";
 import { LgHeroBanner, LgShell, type LgNavGroup } from "./ui/liquid-glass";
+import { SessionGuard, clearTabSession } from "./ui/session-guard";
 
 type View =
   | "palms"
@@ -258,6 +259,7 @@ export default function Workspace({
     history.replaceState(null, "", v === "dashboard" ? "/survey" : `/survey?view=${v}`);
   }
   async function logout() {
+    clearTabSession("survey");
     try {
       Object.keys(localStorage)
         .filter((k) => k.startsWith("oasis-draft-"))
@@ -316,6 +318,7 @@ export default function Workspace({
   const activeSurveyNav = view === "inspections" ? "facilities" : view;
 
   return (
+    <SessionGuard panel="survey">
     <div style={{ minHeight: "100dvh", paddingBottom: 74 }}>
       <LgShell
         activePanel="survey"
@@ -1224,6 +1227,7 @@ export default function Workspace({
         </Modal>
       )}
     </div>
+    </SessionGuard>
   );
 }
 function SettingsPanel({

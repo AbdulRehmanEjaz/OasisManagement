@@ -14,6 +14,7 @@ import Overview,{number,dateLabel} from './overview';
 import ReportForm from './report-form';
 import Modal from '../modal';import {Button} from '../ui/button';import AccessManagement from '../access-management';
 import { LgHeroBanner, LgShell, type LgNavGroup } from '@/components/ui/liquid-glass';
+import { SessionGuard, clearTabSession } from '@/components/ui/session-guard';
 type View='dashboard'|'reports'|'entry'|'users'|'edit';
 export default function KpiApp({profile}:{profile:Profile}){
  const admin=profile.role==='admin',supervisor=profile.role==='supervisor';
@@ -31,7 +32,7 @@ export default function KpiApp({profile}:{profile:Profile}){
  const pageCount=Math.max(1,Math.ceil(ordered.length/12)),currentPage=Math.min(page,pageCount-1),display=ordered.slice(currentPage*12,currentPage*12+12);
  async function onSaved(){setForm(null);setSaved('Daily report saved. KPI totals have been recalculated.');setView(supervisor?'reports':'dashboard');await load();}
  const role=admin?'Admin':supervisor?'Supervisor':'Viewer';
- if(supervisor)return <SupervisorPanel profile={profile} reports={reports} loading={loading} error={error} settings={settings} submittedToday={submittedToday} onSaved={async()=>{setLoading(true);await load();}}/>;
+ if(supervisor)return <SessionGuard panel="kpi"><SupervisorPanel profile={profile} reports={reports} loading={loading} error={error} settings={settings} submittedToday={submittedToday} onSaved={async()=>{setLoading(true);await load();}}/></SessionGuard>;
  const kpiNavGroups: LgNavGroup[] = [
   { title: 'OVERVIEW', items: [{ id: 'dashboard', label: 'KPI Overview', icon: LayoutDashboard }] },
   { title: 'REPORTING', items: [{ id: 'reports', label: 'Daily Reports', icon: ClipboardList }] },
@@ -41,11 +42,12 @@ export default function KpiApp({profile}:{profile:Profile}){
  const uniqueLocations = new Set(reports.map(r => r.location).filter(Boolean)).size;
  const kpiLogout = async () => {
   try {
+   clearTabSession('kpi');
    await fetch('/api/auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'logout', dashboard: 'kpi' }) });
    location.href = '/kpi/login';
   } catch (e) { setError((e as Error).message); }
  };
- return <LgShell
+ return <SessionGuard panel="kpi"><LgShell
   activePanel="kpi"
   brandTitle="ADVACON KPIs"
   brandSub="OASIS ACTIVE FARMS"
@@ -98,5 +100,5 @@ export default function KpiApp({profile}:{profile:Profile}){
   {detail&&<Modal title="Daily KPI Report" wide onClose={()=>setDetail(null)}><div className="kpi-detail-meta"><strong>{dateLabel(detail.report_date)}</strong><span>{String(detail.location)}</span>{(admin||supervisor)&&<span>Supervisor: {String(detail.supervisor_name)}</span>}</div><dl className="kpi-detail-grid">{ACTIVITY_FIELDS.map(f=><div key={f.key}><dt>{f.label}</dt><dd>{f.key==='dayna_trips'||f.key==='truck_trips'?<WasteVolume report={detail} field={f.key}/>:<>{number(Number(detail[f.key])||0)} {f.unit}</>}</dd></div>)}{Object.entries((detail.custom_fields||{}) as Record<string,string>).map(([key,value])=><div key={key}><dt>{settings.custom?.find(f=>f.id===key)?.en||'Additional field'}</dt><dd>{value}</dd></div>)}</dl><p>{String(detail.notes||'No notes.')}</p>{detail.source==='excel'&&<section className="kpi-import-provenance"><strong>Imported from Excel</strong><p>Original time: {String((detail.import_metadata as Record<string,unknown>)?.time||'Not provided')}</p><p dir="auto">Original GPS: {String((detail.import_metadata as Record<string,unknown>)?.gps||'Not provided')} · Excel source, not hardware verified</p>{admin&&<p dir="auto">Source supervisor: {String((detail.import_metadata as Record<string,unknown>)?.supervisorName||'')} · Row {String((detail.import_metadata as Record<string,unknown>)?.row||'')}</p>}</section>}<p className="muted">Record created: {String(detail.created_at)}<br/>Last updated: {String(detail.updated_at)}</p>{(admin||supervisor)&&<Button onClick={()=>{setForm(detail);setDetail(null);}}>Edit report</Button>}</Modal>}
   {deleting&&<Modal title="Delete daily report?" onClose={()=>setDeleting(null)}><p>Remove the activity for {dateLabel(deleting.report_date)} at {String(deleting.location)} from KPI totals? Its history is retained for audit.</p>{error&&<p role="alert" className="notice error">{error}</p>}<div className="form-footer"><Button variant="outline" disabled={busy} onClick={()=>setDeleting(null)}>Cancel</Button><Button variant="destructive" disabled={busy} onClick={async()=>{setBusy(true);setError('');try{const response=await fetch('/api/kpi',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'delete',id:deleting.id})});const data=await response.json();if(!response.ok)throw new Error(data.error);setDeleting(null);setSaved('Report deleted. KPI totals recalculated.');await load();}catch(e){setError((e as Error).message);}finally{setBusy(false);}}}>{busy?'Deleting…':'Delete report'}</Button></div></Modal>}
   <footer className="kpi-app-footer">©AbdulRehman Ejaz - ADVACON Co. Ltd.®</footer>
- </LgShell>;
+ </LgShell></SessionGuard>;
 }

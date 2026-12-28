@@ -29,6 +29,7 @@ import {
   LgSparkCard,
   type LgNavGroup,
 } from "@/components/ui/liquid-glass";
+import { SessionGuard, clearTabSession } from "@/components/ui/session-guard";
 
 type Tab = "vehicles" | "cards";
 
@@ -787,6 +788,7 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
 
   async function handleFleetLogout() {
     try {
+      clearTabSession("fleet");
       await fetch("/api/fleet/auth", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -799,6 +801,7 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
   }
 
   return (
+    <SessionGuard panel="fleet">
     <LgShell
       activePanel="fleet"
       brandTitle="ADVACON Fleet"
@@ -2162,5 +2165,6 @@ export default function FleetApp({ profile }: { profile: FleetProfile }) {
         ©AbdulRehman Ejaz - ADVACON Co. Ltd.®
       </footer>
     </LgShell>
+    </SessionGuard>
   );
 }

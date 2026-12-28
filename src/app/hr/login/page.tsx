@@ -2,6 +2,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { HardHat, LogIn, ArrowLeft } from "lucide-react";
+import { markTabSession } from "@/components/ui/session-guard";
 import "../hr.css";
 
 export default function HrLoginPage() {
@@ -37,8 +38,9 @@ export default function HrLoginPage() {
         return;
       }
       try {
-        localStorage.setItem("advacon_hr_session", JSON.stringify(data.profile));
+        localStorage.removeItem("advacon_hr_session");
       } catch {}
+      markTabSession("hr");
       router.push("/hr");
       router.refresh();
     } catch {

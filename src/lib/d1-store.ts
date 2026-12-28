@@ -270,6 +270,7 @@ export class D1Store {
             );
     await this.write(actor, "admin", [
       statement,
+      this.stmt("DELETE FROM sessions WHERE user_id=?", id),
       this.audit(actor.id, "users", id, action),
     ]);
     return { ok: true, reauthenticate: id === actor.id };

@@ -16,6 +16,12 @@ export async function api(action: string, body: Record<string, unknown> = {}, si
       body: JSON.stringify({ action, ...body }),
     },
   );
+  if (response.status === 401 && typeof window !== "undefined") {
+    const isKpi = window.location.pathname.startsWith("/kpi");
+    try { sessionStorage.removeItem(isKpi ? "advacon_tab_auth_kpi" : "advacon_tab_auth_survey"); } catch {}
+    window.location.replace(isKpi ? "/kpi/login" : "/survey/login");
+    throw new Error("Session expired. Signing out…");
+  }
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || "Request failed.");
   return data;
@@ -25,6 +31,12 @@ export async function read(type: string, params: Record<string, string> = {}) {
     `${type === "users" ? "/api/access" : "/api/operations"}?${new URLSearchParams({ type, ...params })}`,
     { cache: "no-store" },
   );
+  if (r.status === 401 && typeof window !== "undefined") {
+    const isKpi = window.location.pathname.startsWith("/kpi");
+    try { sessionStorage.removeItem(isKpi ? "advacon_tab_auth_kpi" : "advacon_tab_auth_survey"); } catch {}
+    window.location.replace(isKpi ? "/kpi/login" : "/survey/login");
+    throw new Error("Session expired. Signing out…");
+  }
   const d = await r.json();
   if (!r.ok) throw new Error(d.error || "Could not load records.");
   return d;

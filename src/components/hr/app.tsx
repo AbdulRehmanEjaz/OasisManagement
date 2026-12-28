@@ -32,6 +32,7 @@ import {
   todayStr,
 } from "@/lib/hr/types";
 import { LgShell, type LgNavGroup } from "@/components/ui/liquid-glass";
+import { SessionGuard, clearTabSession } from "@/components/ui/session-guard";
 import DashboardView from "./dashboard-view";
 import ProjectsView from "./projects-view";
 import WorkersView from "./workers-view";
@@ -166,6 +167,7 @@ export default function HrApp({ initialProfile }: { initialProfile: HrProfile })
   }, [month, loadData]);
 
   async function handleLogout() {
+    clearTabSession("hr");
     await fetch("/api/hr/auth", { method: "DELETE" });
     try {
       localStorage.removeItem("advacon_hr_session");
@@ -236,31 +238,34 @@ export default function HrApp({ initialProfile }: { initialProfile: HrProfile })
 
   if (profile.role === "supervisor") {
     return (
-      <div className="hr-shell">
-        <SupervisorAttendanceView
-          profile={profile}
-          projects={projects}
-          workers={workers}
-          equipment={equipment}
-          attendance={attendance}
-          equipmentAttendance={equipmentAttendance}
-          submissions={submissions}
-          loading={loading}
-          onRefresh={() => loadData(month)}
-          onLogout={handleLogout}
-          toast={toast}
-        />
-        {toastMsg && (
-          <div className={`hr-toast${toastMsg.err ? " error" : ""}`}>{toastMsg.text}</div>
-        )}
-      </div>
+      <SessionGuard panel="hr">
+        <div className="hr-shell">
+          <SupervisorAttendanceView
+            profile={profile}
+            projects={projects}
+            workers={workers}
+            equipment={equipment}
+            attendance={attendance}
+            equipmentAttendance={equipmentAttendance}
+            submissions={submissions}
+            loading={loading}
+            onRefresh={() => loadData(month)}
+            onLogout={handleLogout}
+            toast={toast}
+          />
+          {toastMsg && (
+            <div className={`hr-toast${toastMsg.err ? " error" : ""}`}>{toastMsg.text}</div>
+          )}
+        </div>
+      </SessionGuard>
     );
   }
 
   const meta = NAV_META[tab] || NAV_META.dashboard;
 
   return (
-    <div className="hr-shell">
+    <SessionGuard panel="hr">
+      <div className="hr-shell">
       <LgShell
         activePanel="hr"
         brandTitle="ADVACON HR"
@@ -464,6 +469,7 @@ export default function HrApp({ initialProfile }: { initialProfile: HrProfile })
       {toastMsg && (
         <div className={`hr-toast${toastMsg.err ? " error" : ""}`}>{toastMsg.text}</div>
       )}
-    </div>
+      </div>
+    </SessionGuard>
   );
 }

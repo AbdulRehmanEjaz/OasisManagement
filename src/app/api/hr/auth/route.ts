@@ -17,12 +17,12 @@ export async function POST(req: NextRequest) {
     const body = (await req.json()) as { pin?: string };
     const { token, profile } = await loginHr(String(body.pin ?? "").trim());
     const res = NextResponse.json({ profile });
+    // Session-only cookie (no maxAge/expires) so closing the browser logs out
     res.cookies.set(hrCookieName(), token, {
       httpOnly: true,
       sameSite: "lax",
       secure: process.env.NODE_ENV === "production",
       path: "/",
-      maxAge: 12 * 3600,
     });
     return res;
   } catch (e) {

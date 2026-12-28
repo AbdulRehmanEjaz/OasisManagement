@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   try {
-    const { db } = await requireHr(["admin"]);
+    const { db, profile } = await requireHr(["admin"]);
     const b = (await req.json()) as Record<string, unknown>;
     const id = String(b.id || "").trim();
     if (!id) throw new HttpError("ID is required", 400);
@@ -64,12 +64,15 @@ export async function PATCH(req: NextRequest) {
     const project_id = b.project_id !== undefined ? String(b.project_id).trim() : String(existing.project_id || "");
     const active = b.active !== undefined ? (b.active ? 1 : 0) : Number(existing.active);
     let pin = String(existing.pin);
+    let pinChanged = false;
+    const roleChanged = role !== String(existing.role);
 
     if (b.pin !== undefined && String(b.pin).trim() !== pin) {
       pin = String(b.pin).trim();
       pinSchema.parse(pin);
       const dup = await db.prepare("SELECT id FROM hr_supervisors WHERE pin = ? AND id != ?").bind(pin, id).first();
       if (dup) throw new HttpError("PIN is already in use", 409);
+      pinChanged = true;
     }
 
     await db
@@ -80,8 +83,16 @@ export async function PATCH(req: NextRequest) {
       .bind(name, pin, role === "supervisor" ? project_id : "", role, active, id)
       .run();
 
+    // Immediately revoke active sessions whenever a PIN changes, role changes, or account is deactivated
+    if (pinChanged || roleChanged || !active) {
+      await db.prepare("DELETE FROM hr_sessions WHERE user_id = ?").bind(id).run();
+    }
+
     const row = await db.prepare("SELECT * FROM hr_supervisors WHERE id = ?").bind(id).first<Record<string, unknown>>();
-    return NextResponse.json({ supervisor: { ...row, active: Boolean(row?.active) } });
+    return NextResponse.json({
+      supervisor: { ...row, active: Boolean(row?.active) },
+      reauthenticate: id === profile.id && (pinChanged || roleChanged || !active),
+    });
   } catch (e) {
     const status = e instanceof HttpError ? e.status : 400;
     return NextResponse.json({ error: e instanceof Error ? e.message : "Error" }, { status });

@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react";
 import { ArrowLeft, ArrowRight, LockKeyhole } from "lucide-react";
 import { Button } from "./ui/button";
+import { markTabSession, type GuardPanel } from "./ui/session-guard";
 
 export default function Login({
   destination = "/survey",
@@ -43,6 +44,15 @@ export default function Login({
       });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error);
+      const panel: GuardPanel =
+        destination === "/fleet"
+          ? "fleet"
+          : destination === "/assets"
+            ? "assets"
+            : destination === "/kpi"
+              ? "kpi"
+              : "survey";
+      markTabSession(panel);
       location.href = destination;
     } catch (e) {
       setError((e as Error).message);

@@ -49,6 +49,7 @@ export default function AccessManagement({
         ...(change ? { id: change.id } : {}),
       });
       if (result.reauthenticate) {
+        try { sessionStorage.removeItem(dashboard === "kpi" ? "advacon_tab_auth_kpi" : "advacon_tab_auth_survey"); } catch {}
         location.href = loginPath;
         return;
       }

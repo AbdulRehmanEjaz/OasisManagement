@@ -19,6 +19,7 @@ import {
   type Language,
 } from "@/lib/kpi/language";
 import { LgHeroBanner, getInitials } from "@/components/ui/liquid-glass";
+import { clearTabSession } from "@/components/ui/session-guard";
 import WasteVolume from "./waste-volume";
 import ReportForm from "./report-form";
 
@@ -58,6 +59,7 @@ export default function SupervisorPanel({
 
   async function handleLogout() {
     try {
+      clearTabSession("kpi");
       const r = await fetch("/api/auth", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

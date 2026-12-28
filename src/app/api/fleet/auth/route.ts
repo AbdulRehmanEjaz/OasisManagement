@@ -9,7 +9,17 @@ import {
   fleetLogin,
   fleetLogout,
   getFleetDb,
+  requireFleet,
 } from "@/lib/fleet/store";
+
+export async function GET() {
+  try {
+    const { profile } = await requireFleet(false);
+    return json({ ok: true, role: profile.role });
+  } catch (e) {
+    return failure(e);
+  }
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -29,12 +39,12 @@ export async function POST(req: NextRequest) {
       .object({ action: z.literal("login"), pin: pinSchema })
       .parse(input);
     const { token, role } = await fleetLogin(db, v.pin);
+    // Session-only cookie (no maxAge/expires) so closing the browser logs out
     jar.set(cookieName, token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "strict",
       path: "/",
-      maxAge: 28800,
     });
     return json({ ok: true, role });
   } catch (e) {

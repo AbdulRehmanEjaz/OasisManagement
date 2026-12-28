@@ -51,6 +51,7 @@ import {
   LgSparkCard,
   type LgNavGroup,
 } from "@/components/ui/liquid-glass";
+import { SessionGuard, clearTabSession } from "@/components/ui/session-guard";
 
 type Profile = { role: "admin" | "viewer"; full_name: string };
 type View =
@@ -163,6 +164,7 @@ export default function AssetsApp({ profile }: { profile: Profile }) {
   }, [assets, view]);
 
   async function handleLogout() {
+    clearTabSession("assets");
     await fetch("/api/assets/auth", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -385,6 +387,7 @@ export default function AssetsApp({ profile }: { profile: Profile }) {
       : 100;
 
   return (
+    <SessionGuard panel="assets">
     <div className="ast-shell">
       <LgShell
         activePanel="assets"
@@ -1199,5 +1202,6 @@ export default function AssetsApp({ profile }: { profile: Profile }) {
         </div>
       )}
     </div>
+    </SessionGuard>
   );
 }

@@ -83,9 +83,15 @@ export default function SupervisorsView({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: u.id, pin: next.trim() }),
     });
-    const d = (await res.json()) as { error?: string };
+    const d = (await res.json()) as { error?: string; reauthenticate?: boolean };
     if (!res.ok) toast(d.error || "Failed", true);
-    else { toast("PIN updated"); onRefresh(); }
+    else if (d.reauthenticate) {
+      try { sessionStorage.removeItem("advacon_tab_auth_hr"); } catch {}
+      window.location.replace("/hr/login");
+    } else {
+      toast("PIN updated — active sessions for this user have been logged out");
+      onRefresh();
+    }
   }
 
   async function toggleActive(u: HrSupervisor) {
