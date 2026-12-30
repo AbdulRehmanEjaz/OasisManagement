@@ -1900,7 +1900,7 @@ tbody tr:hover {
     padding: 12px 12px 32px;
   }
   .hr-sup-container {
-    padding: 10px 10px 104px !important;
+    padding: 10px 10px calc(62px + env(safe-area-inset-bottom)) !important;
   }
 }
 

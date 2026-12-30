@@ -27,6 +27,16 @@ function formatReadableDate(ymd: string): string {
   });
 }
 
+function formatShortReadableDate(ymd: string): string {
+  const [y, m, d] = ymd.split("-").map(Number);
+  if (!y || !m || !d) return ymd;
+  return new Date(y, m - 1, d).toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
+}
+
 function getInitial(name: string): string {
   const trimmed = (name || "").trim();
   return trimmed ? trimmed[0].toUpperCase() : "?";
@@ -62,6 +72,7 @@ export default function SupervisorAttendanceView({
   const today = todayStr();
   const isFri = isFridayDate(today);
   const readableDate = useMemo(() => formatReadableDate(today), [today]);
+  const shortReadableDate = useMemo(() => formatShortReadableDate(today), [today]);
 
   const [mode, setMode] = useState<"worker" | "equipment">("worker");
   const [search, setSearch] = useState("");
@@ -450,22 +461,26 @@ export default function SupervisorAttendanceView({
   return (
     <div className="hr-sup-page lg-sup-shell" dir="ltr">
       <header className="hr-sup-topbar lg-sup-topbar">
-        <div className="hr-sup-topbar-inner lg-sup-topbar-inner">
-          <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0, flex: 1 }}>
-            <a href="/" className="lg-brand-mark" aria-label="Operations Hub" style={{ width: 36, height: 36, textDecoration: "none" }}>
-              A
-            </a>
-            <div className="hr-sup-title-group">
-              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                <h1 className="hr-sup-title">Mark Attendance | تسجيل الحضور</h1>
-                <span className="lg-live-tag lg-hide-xs">LIVE · 2.0</span>
-              </div>
-              <div className="hr-sup-subtitle">
-                <span>{profile.name} · {readableDate}</span>
+        <div className="hr-sup-topbar-inner lg-sup-topbar-inner hr-sup-topbar-grid">
+          <a href="/" className="lg-brand-mark hr-sup-brand-mark" aria-label="Operations Hub">
+            A
+          </a>
+          <div className="hr-sup-title-row">
+            <h1 className="hr-sup-title">Mark Attendance | تسجيل الحضور</h1>
+            <span className="lg-live-tag lg-hide-xs">LIVE · 2.0</span>
+          </div>
+          <div className="hr-sup-subtitle">
+            <span className="hr-sup-meta-text">
+              {profile.name} ·{" "}
+              <span className="hr-sup-date-full">{readableDate}</span>
+              <span className="hr-sup-date-short">{shortReadableDate}</span>
+            </span>
+            {(project?.name || isFri) && (
+              <span className="hr-sup-badges">
                 {project?.name && <span className="hr-sup-project-badge">{project.name}</span>}
                 {isFri && <span className="hr-sup-fri-badge">Friday · يوم الجمعة</span>}
-              </div>
-            </div>
+              </span>
+            )}
           </div>
           <button type="button" className="hr-sup-logout" onClick={onLogout} title="Logout | خروج">
             <LogOut size={15} />
