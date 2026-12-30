@@ -18,7 +18,7 @@ import {
   SUBMITTED_AR,
   type Language,
 } from "@/lib/kpi/language";
-import { LgHeroBanner, getInitials } from "@/components/ui/liquid-glass";
+import { getInitials } from "@/components/ui/liquid-glass";
 import { clearTabSession } from "@/components/ui/session-guard";
 import WasteVolume from "./waste-volume";
 import ReportForm from "./report-form";
@@ -133,22 +133,6 @@ export default function SupervisorPanel({
       </header>
 
       <main className="lg-sup-main">
-        <LgHeroBanner
-          liveText={t(
-            "LIVE · DAILY FIELD KPI SUBMISSION",
-            "مباشر · إرسال مؤشرات الأداء اليومية",
-          )}
-          headline={
-            submitted
-              ? t("Today's KPI report is submitted", "تم إرسال تقرير اليوم بنجاح")
-              : t(
-                  "Ready to submit today's KPI report",
-                  "جاهز لإرسال تقرير مؤشرات الأداء لليوم",
-                )
-          }
-          subtitle={`${today} · ${t("Riyadh time", "بتوقيت الرياض")} · ${reports.length} ${t("total reports submitted", "إجمالي التقارير المرسلة")}`}
-        />
-
         <nav
           className="lg-subtabs lg-sup-nav-full"
           aria-label={t("Supervisor navigation", "تنقل المشرف")}
