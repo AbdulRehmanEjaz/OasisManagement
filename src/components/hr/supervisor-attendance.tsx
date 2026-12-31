@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CheckCircle2, Lock, LogOut, RotateCcw, Search, Send, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Lock, LogOut, RotateCcw, Search, Send, X } from "lucide-react";
 import {
   AttendanceStatus,
   HrAttendance,
@@ -78,6 +78,10 @@ export default function SupervisorAttendanceView({
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<FilterMode>("all");
   const [submitting, setSubmitting] = useState(false);
+  const [submitBlockPopup, setSubmitBlockPopup] = useState<{
+    missingWorkers: number;
+    missingEquipment: number;
+  } | null>(null);
   const [receipt, setReceipt] = useState<{
     time: string;
     stats: { present: number; absent: number; friday: number; holiday: number; total: number };
@@ -347,6 +351,13 @@ export default function SupervisorAttendanceView({
 
   async function handleSubmit() {
     if (isLocked) return;
+    if (activeEquipment.length > 0 && (workerStats.unmarked > 0 || eqStats.unmarked > 0)) {
+      setSubmitBlockPopup({
+        missingWorkers: workerStats.unmarked,
+        missingEquipment: eqStats.unmarked,
+      });
+      return;
+    }
     if (workerStats.unmarked > 0) {
       setMode("worker");
       setStatusFilter("unmarked");
@@ -365,11 +376,17 @@ export default function SupervisorAttendanceView({
           stats: workerStats,
         }),
       });
-      if (!res.ok) throw new Error("Submit failed");
+      if (!res.ok) {
+        const data = (await res.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(data?.error || "Submit failed");
+      }
       setReceipt({ time: new Date().toLocaleTimeString(), stats: workerStats });
       onRefresh();
-    } catch {
-      toast("Failed to submit attendance | فشل إرسال الحضور", true);
+    } catch (err) {
+      const msg = err instanceof Error && err.message !== "Submit failed"
+        ? err.message
+        : "Failed to submit attendance | فشل إرسال الحضور";
+      toast(msg, true);
     } finally {
       setSubmitting(false);
     }
@@ -454,8 +471,10 @@ export default function SupervisorAttendanceView({
     );
   }
 
-  const markedWorkersCount = workerStats.total - workerStats.unmarked;
-  const progressPct = workerStats.total > 0 ? Math.round((markedWorkersCount / workerStats.total) * 100) : 0;
+  const totalRequiredCount = workerStats.total + eqStats.total;
+  const totalUnmarkedCount = workerStats.unmarked + eqStats.unmarked;
+  const totalMarkedCount = totalRequiredCount - totalUnmarkedCount;
+  const progressPct = totalRequiredCount > 0 ? Math.round((totalMarkedCount / totalRequiredCount) * 100) : 0;
   const hasAnyMarkedInMode = currentStats.total - currentStats.unmarked > 0;
 
   return (
@@ -838,7 +857,7 @@ export default function SupervisorAttendanceView({
           <div className="hr-sup-submit-inner">
             <div className="hr-sup-progress-info">
               <span className="hr-sup-progress-text">
-                {markedWorkersCount} / {workerStats.total} marked
+                {totalMarkedCount} / {totalRequiredCount} marked
               </span>
               <div className="hr-sup-progress-track">
                 <div
@@ -849,19 +868,219 @@ export default function SupervisorAttendanceView({
             </div>
             <button
               type="button"
-              className={`hr-sup-submit-btn${workerStats.unmarked > 0 ? " is-pending" : ""}`}
-              disabled={submitting || workerStats.total === 0}
+              className={`hr-sup-submit-btn${totalUnmarkedCount > 0 ? " is-pending" : ""}`}
+              disabled={submitting || totalRequiredCount === 0}
               onClick={handleSubmit}
             >
               <Send size={16} />
               <span>
                 {submitting
                   ? "Submitting... | جاري الإرسال..."
-                  : workerStats.unmarked > 0
-                    ? `Mark ${workerStats.unmarked} Remaining | إرسال الحضور`
+                  : totalUnmarkedCount > 0
+                    ? `Mark ${totalUnmarkedCount} Remaining | إرسال الحضور`
                     : "Submit Attendance | إرسال الحضور"}
               </span>
             </button>
+          </div>
+        </div>
+      )}
+
+      {submitBlockPopup && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="submit-block-title"
+          onClick={() => setSubmitBlockPopup(null)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1000,
+            background: "rgba(15, 23, 42, 0.58)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 16,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: "100%",
+              maxWidth: 440,
+              background: "#ffffff",
+              borderRadius: 20,
+              border: "1px solid #fecaca",
+              boxShadow: "0 20px 50px rgba(15, 23, 42, 0.25)",
+              padding: "22px 20px 18px",
+              textAlign: "center",
+            }}
+          >
+            <div
+              style={{
+                width: 52,
+                height: 52,
+                borderRadius: "50%",
+                background: "#fef2f2",
+                color: "#dc2626",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                margin: "0 auto 12px",
+              }}
+            >
+              <AlertTriangle size={28} />
+            </div>
+
+            <h2
+              id="submit-block-title"
+              style={{ fontSize: 17, fontWeight: 800, color: "#991b1b", marginBottom: 8 }}
+            >
+              Cannot Submit Attendance
+              <span style={{ display: "block", fontSize: 16, marginTop: 2 }} dir="rtl">
+                لا يمكن إرسال الحضور
+              </span>
+            </h2>
+
+            <p style={{ fontSize: 13.5, color: "#334155", lineHeight: 1.55, marginBottom: 10 }}>
+              Equipment is assigned to you. You cannot submit attendance for only manpower or only equipment — please mark attendance for{" "}
+              <strong>both Manpower and Equipment</strong> before submitting.
+            </p>
+
+            <p
+              dir="rtl"
+              style={{ fontSize: 13.5, color: "#334155", lineHeight: 1.65, marginBottom: 14 }}
+            >
+              تم تعيين معدات لك. لا يمكنك إرسال الحضور للعمال فقط أو للمعدات فقط — يرجى تسجيل حضور{" "}
+              <strong>العمال والمعدات معاً</strong> قبل الإرسال.
+            </p>
+
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1fr 1fr",
+                gap: 8,
+                marginBottom: 16,
+              }}
+            >
+              <div
+                style={{
+                  background: submitBlockPopup.missingWorkers > 0 ? "#fef2f2" : "#f0fdf4",
+                  border: `1px solid ${submitBlockPopup.missingWorkers > 0 ? "#fecaca" : "#bbf7d0"}`,
+                  borderRadius: 12,
+                  padding: "8px 10px",
+                }}
+              >
+                <div style={{ fontSize: 11.5, fontWeight: 700, color: "#475569" }}>
+                  Manpower | العمال
+                </div>
+                <div
+                  style={{
+                    fontSize: 13,
+                    fontWeight: 800,
+                    color: submitBlockPopup.missingWorkers > 0 ? "#dc2626" : "#15803d",
+                    marginTop: 2,
+                  }}
+                >
+                  {submitBlockPopup.missingWorkers > 0
+                    ? `${submitBlockPopup.missingWorkers} unmarked · غير مسجل`
+                    : "Complete · مكتمل"}
+                </div>
+              </div>
+
+              <div
+                style={{
+                  background: submitBlockPopup.missingEquipment > 0 ? "#fef2f2" : "#f0fdf4",
+                  border: `1px solid ${submitBlockPopup.missingEquipment > 0 ? "#fecaca" : "#bbf7d0"}`,
+                  borderRadius: 12,
+                  padding: "8px 10px",
+                }}
+              >
+                <div style={{ fontSize: 11.5, fontWeight: 700, color: "#475569" }}>
+                  Equipment | المعدات
+                </div>
+                <div
+                  style={{
+                    fontSize: 13,
+                    fontWeight: 800,
+                    color: submitBlockPopup.missingEquipment > 0 ? "#dc2626" : "#15803d",
+                    marginTop: 2,
+                  }}
+                >
+                  {submitBlockPopup.missingEquipment > 0
+                    ? `${submitBlockPopup.missingEquipment} unmarked · غير مسجل`
+                    : "Complete · مكتمل"}
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
+              {submitBlockPopup.missingEquipment > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("equipment");
+                    setStatusFilter("unmarked");
+                    setSubmitBlockPopup(null);
+                  }}
+                  style={{
+                    flex: 1,
+                    minWidth: 160,
+                    padding: "10px 14px",
+                    borderRadius: 12,
+                    border: "none",
+                    background: "#dc2626",
+                    color: "#ffffff",
+                    fontWeight: 700,
+                    fontSize: 13,
+                    cursor: "pointer",
+                  }}
+                >
+                  Mark Equipment | تحضير المعدات
+                </button>
+              )}
+              {submitBlockPopup.missingWorkers > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("worker");
+                    setStatusFilter("unmarked");
+                    setSubmitBlockPopup(null);
+                  }}
+                  style={{
+                    flex: 1,
+                    minWidth: 160,
+                    padding: "10px 14px",
+                    borderRadius: 12,
+                    border: "none",
+                    background: "#0f172a",
+                    color: "#ffffff",
+                    fontWeight: 700,
+                    fontSize: 13,
+                    cursor: "pointer",
+                  }}
+                >
+                  Mark Manpower | تحضير العمال
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setSubmitBlockPopup(null)}
+                style={{
+                  width: "100%",
+                  padding: "9px 14px",
+                  borderRadius: 12,
+                  border: "1px solid #cbd5e1",
+                  background: "#f8fafc",
+                  color: "#334155",
+                  fontWeight: 700,
+                  fontSize: 13,
+                  cursor: "pointer",
+                }}
+              >
+                OK | حسناً
+              </button>
+            </div>
           </div>
         </div>
       )}
