@@ -370,14 +370,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 6px 14px;
-  min-height: 76px;
+  padding: 5px 10px;
+  min-height: 82px;
 }
 
 .vac-header-logo img {
-  max-height: 64px;
-  max-width: 100%;
-  width: auto;
+  width: 248px;
+  max-width: 94%;
+  max-height: 76px;
   height: auto;
   object-fit: contain;
   display: block;
@@ -1046,11 +1046,12 @@
   }
 
   .vac-header-logo {
-    min-height: 70px !important;
+    min-height: 74px !important;
   }
 
   .vac-header-logo img {
-    max-height: 58px !important;
+    width: 228px !important;
+    max-height: 68px !important;
   }
 
   .vac-emp-row,
