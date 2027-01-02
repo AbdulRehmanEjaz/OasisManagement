@@ -153,14 +153,45 @@ export async function DELETE(req: NextRequest) {
       throw new HttpError("Supervisors cannot delete records", 403);
     }
 
+    let targetIds: string[] = [];
+    try {
+      const text = await req.text();
+      if (text) {
+        const parsed = JSON.parse(text) as { target_ids?: unknown };
+        if (Array.isArray(parsed.target_ids)) {
+          targetIds = parsed.target_ids.filter((x): x is string => typeof x === "string" && x.length > 0);
+        }
+      }
+    } catch {
+      // Ignore empty or non-JSON body
+    }
+
     if (id) {
       await db.prepare(`DELETE FROM ${table} WHERE id = ?`).bind(id).run();
     } else if (targetId && projectId && date) {
       await db.prepare(`DELETE FROM ${table} WHERE ${idCol}=? AND project_id=? AND date=?`).bind(targetId, projectId, date).run();
     } else if (mode === "unmark_day" && projectId && date) {
-      await db.prepare(`DELETE FROM ${table} WHERE project_id=? AND date=?`).bind(projectId, date).run();
+      if (targetIds.length > 0) {
+        const stmts = targetIds.map((tid) =>
+          db.prepare(`DELETE FROM ${table} WHERE ${idCol}=? AND project_id=? AND date=?`).bind(tid, projectId, date),
+        );
+        for (let i = 0; i < stmts.length; i += 500) {
+          await db.batch(stmts.slice(i, i + 500));
+        }
+      } else {
+        await db.prepare(`DELETE FROM ${table} WHERE project_id=? AND date=?`).bind(projectId, date).run();
+      }
     } else if (mode === "unmark_month" && projectId && month) {
-      await db.prepare(`DELETE FROM ${table} WHERE project_id=? AND date LIKE ?`).bind(projectId, `${month}%`).run();
+      if (targetIds.length > 0) {
+        const stmts = targetIds.map((tid) =>
+          db.prepare(`DELETE FROM ${table} WHERE ${idCol}=? AND project_id=? AND date LIKE ?`).bind(tid, projectId, `${month}%`),
+        );
+        for (let i = 0; i < stmts.length; i += 500) {
+          await db.batch(stmts.slice(i, i + 500));
+        }
+      } else {
+        await db.prepare(`DELETE FROM ${table} WHERE project_id=? AND date LIKE ?`).bind(projectId, `${month}%`).run();
+      }
     } else if (mode === "delete_project" && projectId) {
       await db.prepare(`DELETE FROM ${table} WHERE project_id=?`).bind(projectId).run();
     } else if (mode === "delete_all") {

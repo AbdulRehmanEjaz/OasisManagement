@@ -210,15 +210,17 @@ export default function AttendanceView({
     }
   }
 
+  const hasActiveFilters = supF !== "all" || compF !== "all" || attF !== "all" || search.trim() !== "";
+
   async function bulkMarkUnmarked(status: AttendanceStatus) {
     if (!isAdmin || !projectId) return;
-    const unmarkedTargets = baseList.filter((item) => !dayMap.get(item.id));
-    const targets = unmarkedTargets.length > 0 ? unmarkedTargets : baseList.filter((item) => dayMap.get(item.id) !== status);
+    const unmarkedTargets = currentList.filter((item) => !dayMap.get(item.id));
+    const targets = unmarkedTargets.length > 0 ? unmarkedTargets : currentList.filter((item) => dayMap.get(item.id) !== status);
     if (targets.length === 0) {
-      toast(`All items already marked as ${STATUS_META[status].label}`);
+      toast(currentList.length === 0 ? "No items in the current filter" : `All filtered items already marked as ${STATUS_META[status].label}`);
       return;
     }
-    const labelMode = unmarkedTargets.length > 0 ? "unmarked" : "filtered";
+    const labelMode = unmarkedTargets.length > 0 ? (hasActiveFilters ? "filtered unmarked" : "unmarked") : "filtered";
     if (!confirm(`Mark ${targets.length} ${labelMode} ${mode === "worker" ? "workers" : "equipment"} as ${STATUS_META[status].label} for ${date}?`)) return;
 
     const snapshot: Record<string, AttendanceStatus | null> = {};
@@ -251,13 +253,37 @@ export default function AttendanceView({
 
   async function unmarkAllDay() {
     if (!isAdmin || !projectId) return;
-    if (!confirm(`Unmark ALL ${mode} attendance for this project on ${date}?`)) return;
+    const targets = currentList.filter((item) => dayMap.has(item.id));
+    if (targets.length === 0) {
+      toast("No marked items in the current filter to unmark");
+      return;
+    }
+    const scopeLabel = hasActiveFilters ? "filtered " : "";
+    if (!confirm(`Unmark attendance for ${targets.length} ${scopeLabel}${mode === "worker" ? "workers" : "equipment"} on ${date}?`)) return;
+
+    const snapshot: Record<string, AttendanceStatus | null> = {};
+    const patch: Record<string, AttendanceStatus | null> = {};
+    for (const t of targets) {
+      snapshot[t.id] = dayMap.get(t.id) ?? null;
+      patch[t.id] = null;
+    }
+    setOverrides((prev) => ({ ...prev, ...patch }));
     setBusy(true);
     try {
-      await fetch(`/api/hr/attendance?type=${mode}&mode=unmark_day&project_id=${encodeURIComponent(projectId)}&date=${encodeURIComponent(date)}`, { method: "DELETE" });
-      setOverrides({});
-      toast("Unmarked all for day");
+      const res = await fetch(
+        `/api/hr/attendance?type=${mode}&mode=unmark_day&project_id=${encodeURIComponent(projectId)}&date=${encodeURIComponent(date)}`,
+        {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ target_ids: targets.map((t) => t.id) }),
+        },
+      );
+      if (!res.ok) throw new Error("Unmark failed");
+      toast(`Unmarked ${targets.length} ${scopeLabel}items for ${date}`);
       onRefresh();
+    } catch {
+      setOverrides((prev) => ({ ...prev, ...snapshot }));
+      toast("Failed to unmark attendance", true);
     } finally {
       setBusy(false);
     }
@@ -265,9 +291,13 @@ export default function AttendanceView({
 
   async function bulkFullMonth(status: AttendanceStatus) {
     if (!isAdmin || !projectId) return;
+    if (currentList.length === 0) {
+      toast("No items in the current filter");
+      return;
+    }
     const ym = date.slice(0, 7);
     const totalDays = daysInMonth(ym);
-    if (!confirm(`Apply "${STATUS_META[status].label}" to ALL ${totalDays} days of ${ym} for ${currentList.length} filtered items?`)) return;
+    if (!confirm(`Apply "${STATUS_META[status].label}" to ALL ${totalDays} days of ${ym} for ${currentList.length} ${hasActiveFilters ? "filtered " : ""}items?`)) return;
     setBusy(true);
     try {
       const records: Array<{ target_id: string; project_id: string; date: string; status: AttendanceStatus }> = [];
@@ -292,14 +322,29 @@ export default function AttendanceView({
 
   async function unmarkFullMonth() {
     if (!isAdmin || !projectId) return;
+    if (currentList.length === 0) {
+      toast("No items in the current filter");
+      return;
+    }
     const ym = date.slice(0, 7);
-    if (!confirm(`Delete ALL ${mode} attendance for this project in ${ym}? This cannot be undone.`)) return;
+    const scopeLabel = hasActiveFilters ? "filtered " : "";
+    if (!confirm(`Delete ALL ${ym} attendance for ${currentList.length} ${scopeLabel}${mode === "worker" ? "workers" : "equipment"}? This cannot be undone.`)) return;
     setBusy(true);
     try {
-      await fetch(`/api/hr/attendance?type=${mode}&mode=unmark_month&project_id=${encodeURIComponent(projectId)}&month=${encodeURIComponent(ym)}`, { method: "DELETE" });
+      const res = await fetch(
+        `/api/hr/attendance?type=${mode}&mode=unmark_month&project_id=${encodeURIComponent(projectId)}&month=${encodeURIComponent(ym)}`,
+        {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ target_ids: currentList.map((item) => item.id) }),
+        },
+      );
+      if (!res.ok) throw new Error("Unmark month failed");
       setOverrides({});
-      toast(`Cleared full month ${ym}`);
+      toast(`Cleared ${ym} attendance for ${currentList.length} ${scopeLabel}items`);
       onRefresh();
+    } catch {
+      toast("Failed to clear month attendance", true);
     } finally {
       setBusy(false);
     }
@@ -324,17 +369,17 @@ export default function AttendanceView({
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 13 }}>
+    <div className="hr-admin-att-view">
       {/* Project, Mode & Date Header */}
       <div
-        className="hr-card"
+        className="hr-card hr-admin-att-header"
         style={{
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
           flexWrap: "wrap",
           gap: 10,
-          padding: "12px 14px",
+          padding: "10px 14px",
         }}
       >
         <div className="hr-tabs" role="tablist">
@@ -346,17 +391,17 @@ export default function AttendanceView({
           </button>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", flex: "1 1 auto", justifyContent: "flex-end" }}>
-          <select value={projectId} onChange={(e) => setProjectId(e.target.value)} style={{ width: "auto", minWidth: 165, flex: "1 1 170px", maxWidth: 280 }}>
+          <select value={projectId} onChange={(e) => setProjectId(e.target.value)} style={{ width: "auto", minWidth: 165, flex: "0 1 240px" }}>
             {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={{ width: "auto", flex: "0 1 155px" }} />
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={{ width: "auto", flex: "0 1 150px" }} />
           {isAdmin && (
             <button
               type="button"
               className="hr-btn hr-st-present"
               disabled={busy || !projectId}
               onClick={submitAttendance}
-              style={{ minHeight: 42 }}
+              style={{ minHeight: 38 }}
             >
               <Send size={15} /> Submit Attendance
             </button>
@@ -364,120 +409,116 @@ export default function AttendanceView({
         </div>
       </div>
 
-      {/* Compact 4-across Stat Cards matching Old Dashboard (never 1-per-line on mobile!) */}
-      <div className="hr-sup-stats">
-        <button
-          type="button"
-          className={`hr-sup-stat is-present${attF === "present" ? " is-selected" : ""}`}
-          onClick={() => toggleQuickFilter("present")}
-        >
-          <span className="hr-sup-stat-num">{stats.present}</span>
-          <span className="hr-sup-stat-en">Present</span>
-          <span className="hr-sup-stat-ar">حاضر</span>
-        </button>
+      {/* Summary Row: 4 Stat Cards + Attendance Rate side-by-side on desktop */}
+      <div className="hr-admin-att-summary-row">
+        <div className="hr-sup-stats">
+          <button
+            type="button"
+            className={`hr-sup-stat is-present${attF === "present" ? " is-selected" : ""}`}
+            onClick={() => toggleQuickFilter("present")}
+          >
+            <span className="hr-sup-stat-num">{stats.present}</span>
+            <span className="hr-sup-stat-en">Present</span>
+            <span className="hr-sup-stat-ar">حاضر</span>
+          </button>
 
-        <button
-          type="button"
-          className={`hr-sup-stat is-absent${attF === "absent" ? " is-selected" : ""}`}
-          onClick={() => toggleQuickFilter("absent")}
-        >
-          <span className="hr-sup-stat-num">{stats.absent}</span>
-          <span className="hr-sup-stat-en">Absent</span>
-          <span className="hr-sup-stat-ar">غائب</span>
-        </button>
+          <button
+            type="button"
+            className={`hr-sup-stat is-absent${attF === "absent" ? " is-selected" : ""}`}
+            onClick={() => toggleQuickFilter("absent")}
+          >
+            <span className="hr-sup-stat-num">{stats.absent}</span>
+            <span className="hr-sup-stat-en">Absent</span>
+            <span className="hr-sup-stat-ar">غائب</span>
+          </button>
 
-        <button
-          type="button"
-          className={`hr-sup-stat is-unmarked${attF === "unmarked" ? " is-selected" : ""}`}
-          onClick={() => toggleQuickFilter("unmarked")}
-        >
-          <span className="hr-sup-stat-num">{stats.unmarked}</span>
-          <span className="hr-sup-stat-en">Unmarked</span>
-          <span className="hr-sup-stat-ar">غير مسجل</span>
-        </button>
+          <button
+            type="button"
+            className={`hr-sup-stat is-unmarked${attF === "unmarked" ? " is-selected" : ""}`}
+            onClick={() => toggleQuickFilter("unmarked")}
+          >
+            <span className="hr-sup-stat-num">{stats.unmarked}</span>
+            <span className="hr-sup-stat-en">Unmarked</span>
+            <span className="hr-sup-stat-ar">غير مسجل</span>
+          </button>
 
-        <button
-          type="button"
-          className="hr-sup-stat is-total"
-          onClick={() => setAttF("all")}
-        >
-          <span className="hr-sup-stat-num">{stats.total}</span>
-          <span className="hr-sup-stat-en">Total</span>
-          <span className="hr-sup-stat-ar">الإجمالي</span>
-        </button>
-      </div>
+          <button
+            type="button"
+            className="hr-sup-stat is-total"
+            onClick={() => setAttF("all")}
+          >
+            <span className="hr-sup-stat-num">{stats.total}</span>
+            <span className="hr-sup-stat-en">Total</span>
+            <span className="hr-sup-stat-ar">الإجمالي</span>
+          </button>
+        </div>
 
-      {/* Compact Rate + Friday/Vacation breakdown strip */}
-      <div
-        className="hr-card"
-        style={{
-          padding: "10px 14px",
-          display: "flex",
-          flexDirection: "column",
-          gap: 7,
-        }}
-      >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, fontSize: 12, fontWeight: 700 }}>
-          <span>Attendance Rate: {stats.rate}% ({stats.present} / {stats.present + stats.absent})</span>
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            <button
-              type="button"
-              className={`hr-sup-mini-pill friday${attF === "friday_holiday" ? " is-selected" : ""}`}
-              onClick={() => toggleQuickFilter("friday_holiday")}
-            >
-              Friday: <strong>{stats.friday}</strong>
-            </button>
-            <button
-              type="button"
-              className={`hr-sup-mini-pill holiday${attF === "national_holiday" ? " is-selected" : ""}`}
-              onClick={() => toggleQuickFilter("national_holiday")}
-            >
-              Vacation: <strong>{stats.holiday}</strong>
-            </button>
+        {/* Compact Rate + Friday/Vacation breakdown strip */}
+        <div className="hr-card hr-admin-att-rate-card">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, fontSize: 12, fontWeight: 700 }}>
+            <span>Attendance Rate: {stats.rate}% ({stats.present} / {stats.present + stats.absent})</span>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              <button
+                type="button"
+                className={`hr-sup-mini-pill friday${attF === "friday_holiday" ? " is-selected" : ""}`}
+                onClick={() => toggleQuickFilter("friday_holiday")}
+              >
+                Friday: <strong>{stats.friday}</strong>
+              </button>
+              <button
+                type="button"
+                className={`hr-sup-mini-pill holiday${attF === "national_holiday" ? " is-selected" : ""}`}
+                onClick={() => toggleQuickFilter("national_holiday")}
+              >
+                Vacation: <strong>{stats.holiday}</strong>
+              </button>
+            </div>
+          </div>
+          <div style={{ height: 8, background: "#fee2e2", borderRadius: 999, overflow: "hidden" }}>
+            <div style={{ width: `${stats.rate}%`, height: "100%", background: "#16a34a", transition: "width 0.2s ease" }} />
           </div>
         </div>
-        <div style={{ height: 8, background: "#fee2e2", borderRadius: 999, overflow: "hidden" }}>
-          <div style={{ width: `${stats.rate}%`, height: "100%", background: "#16a34a", transition: "width 0.2s ease" }} />
-        </div>
       </div>
 
-      {/* Vibrant Bulk Action Pills + Unmark All (Old Dashboard palette & arrangement) */}
+      {/* Bulk Action Toolbar */}
       {isAdmin && (
-        <div className="hr-sup-bulk-section">
-          <div className="hr-sup-bulk-grid">
-            <button type="button" className="hr-bulk-pill hr-bulk-present" disabled={busy || stats.total === 0} onClick={() => bulkMarkUnmarked("present")}>
-              <span className="ar">الكل حاضر</span>
-              <span className="en">All Present</span>
-            </button>
-            <button type="button" className="hr-bulk-pill hr-bulk-absent" disabled={busy || stats.total === 0} onClick={() => bulkMarkUnmarked("absent")}>
-              <span className="ar">الكل غائب</span>
-              <span className="en">All Absent</span>
-            </button>
-            <button type="button" className="hr-bulk-pill hr-bulk-friday" disabled={busy || stats.total === 0} onClick={() => bulkMarkUnmarked("friday_holiday")}>
-              <span className="ar">الكل جمعة</span>
-              <span className="en">All Friday</span>
-            </button>
-            <button type="button" className="hr-bulk-pill hr-bulk-holiday" disabled={busy || stats.total === 0} onClick={() => bulkMarkUnmarked("national_holiday")}>
-              <span className="ar">الكل عطلة</span>
-              <span className="en">All Vacation</span>
-            </button>
-          </div>
+        <div className="hr-sup-bulk-section hr-admin-att-bulk">
+          <div className="hr-admin-att-bulk-bar">
+            <div className="hr-sup-bulk-grid">
+              <button type="button" className="hr-bulk-pill hr-bulk-present" disabled={busy || stats.total === 0} onClick={() => bulkMarkUnmarked("present")}>
+                <span className="ar">الكل حاضر</span>
+                <span className="en">All Present</span>
+              </button>
+              <button type="button" className="hr-bulk-pill hr-bulk-absent" disabled={busy || stats.total === 0} onClick={() => bulkMarkUnmarked("absent")}>
+                <span className="ar">الكل غائب</span>
+                <span className="en">All Absent</span>
+              </button>
+              <button type="button" className="hr-bulk-pill hr-bulk-friday" disabled={busy || stats.total === 0} onClick={() => bulkMarkUnmarked("friday_holiday")}>
+                <span className="ar">الكل جمعة</span>
+                <span className="en">All Friday</span>
+              </button>
+              <button type="button" className="hr-bulk-pill hr-bulk-holiday" disabled={busy || stats.total === 0} onClick={() => bulkMarkUnmarked("national_holiday")}>
+                <span className="ar">الكل عطلة</span>
+                <span className="en">All Vacation</span>
+              </button>
+            </div>
 
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button type="button" className="hr-unmark-bar" style={{ flex: "1 1 180px" }} disabled={busy} onClick={unmarkAllDay}>
-              <RotateCcw size={13} />
-              <span>Unmark All | إلغاء الكل</span>
-            </button>
-            <button
-              type="button"
-              className="hr-unmark-bar"
-              style={{ width: "auto", flex: "0 0 auto", paddingInline: 14 }}
-              onClick={() => setShowMonthTools((v) => !v)}
-            >
-              <CalendarRange size={13} />
-              <span>Full Month Tools</span>
-              {showMonthTools ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-            </button>
+            <div className="hr-admin-att-bulk-secondary">
+              <button type="button" className="hr-unmark-bar" disabled={busy} onClick={unmarkAllDay}>
+                <RotateCcw size={13} />
+                <span>Unmark All | إلغاء الكل</span>
+              </button>
+              <button
+                type="button"
+                className="hr-unmark-bar"
+                style={{ width: "auto", flex: "0 0 auto", paddingInline: 14 }}
+                onClick={() => setShowMonthTools((v) => !v)}
+              >
+                <CalendarRange size={13} />
+                <span>Full Month Tools</span>
+                {showMonthTools ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+              </button>
+            </div>
           </div>
 
           {showMonthTools && (
