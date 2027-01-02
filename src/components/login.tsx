@@ -8,7 +8,7 @@ export default function Login({
   destination = "/survey",
   heading = "Welcome to Site Survey",
 }: {
-  destination?: "/survey" | "/kpi" | "/fleet" | "/assets";
+  destination?: "/survey" | "/kpi" | "/fleet" | "/assets" | "/hraffairs";
   heading?: string;
 }) {
   const [pin, setPin] = useState("");
@@ -28,9 +28,13 @@ export default function Login({
           ? "/api/fleet/auth"
           : destination === "/assets"
             ? "/api/assets/auth"
-            : "/api/auth";
+            : destination === "/hraffairs"
+              ? "/api/hraffairs/auth"
+              : "/api/auth";
       const payload =
-        destination === "/fleet" || destination === "/assets"
+        destination === "/fleet" ||
+        destination === "/assets" ||
+        destination === "/hraffairs"
           ? { action: "login", pin }
           : {
               action: "login",
@@ -49,9 +53,11 @@ export default function Login({
           ? "fleet"
           : destination === "/assets"
             ? "assets"
-            : destination === "/kpi"
-              ? "kpi"
-              : "survey";
+            : destination === "/hraffairs"
+              ? "hraffairs"
+              : destination === "/kpi"
+                ? "kpi"
+                : "survey";
       markTabSession(panel);
       location.href = destination;
     } catch (e) {

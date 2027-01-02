@@ -1,0 +1,1081 @@
+/* ==========================================================================
+   HR & EMPLOYEE AFFAIRS PANEL (/hraffairs)
+   Liquid Glass Services Hub + 100% Exact Ditto Digital Leave & Travel Form
+   ========================================================================== */
+
+.hra-services-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.hra-service-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.94);
+  box-shadow: var(--lg-shadow);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.hra-service-card.is-active {
+  cursor: pointer;
+}
+
+.hra-service-card.is-active:hover {
+  transform: translateY(-3px);
+  border-color: rgba(4, 72, 133, 0.34);
+  box-shadow: 0 18px 40px rgba(4, 72, 133, 0.13);
+}
+
+.hra-service-card.is-soon {
+  opacity: 0.72;
+}
+
+.hra-service-strip {
+  height: 5px;
+  width: 100%;
+}
+
+.hra-service-body {
+  padding: 18px 18px 16px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 10px;
+}
+
+.hra-service-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hra-service-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.hra-service-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.hra-service-pill.live {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.hra-service-pill.soon {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.hra-service-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.hra-service-ar {
+  font-size: 13px;
+  font-weight: 600;
+  color: #044885;
+  margin-top: -6px;
+}
+
+.hra-service-desc {
+  font-size: 12.5px;
+  color: #64748b;
+  line-height: 1.55;
+  margin: 0;
+}
+
+.hra-service-stats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.hra-service-chip {
+  padding: 3px 9px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(4, 72, 133, 0.07);
+  color: #044885;
+}
+
+.hra-service-chip.pending {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.hra-service-chip.approved {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.hra-service-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(15, 23, 42, 0.065);
+}
+
+/* Status Badges */
+.hra-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.hra-badge-pending {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.hra-badge-approved {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.hra-badge-rejected {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.hra-badge-draft {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+/* Table & Filter Toolbar */
+.hra-filter-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.hra-filter-bar input,
+.hra-filter-bar select {
+  min-height: 38px !important;
+  padding: 6px 12px !important;
+  font-size: 13px !important;
+}
+
+.hra-table-wrap {
+  overflow-x: auto;
+  border-radius: 16px;
+}
+
+.hra-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 780px;
+}
+
+.hra-table td {
+  vertical-align: middle;
+  font-size: 13px;
+}
+
+.hra-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: #044885;
+}
+
+.hra-icon-btn {
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  border-radius: 9px;
+  display: inline-grid;
+  place-items: center;
+  background: rgba(241, 245, 249, 0.9);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  color: #334155;
+  transition: background 0.14s, color 0.14s, border-color 0.14s;
+}
+
+.hra-icon-btn:hover {
+  background: #ffffff;
+  border-color: rgba(4, 72, 133, 0.35);
+  color: #044885;
+}
+
+.hra-icon-btn.danger:hover {
+  background: #fee2e2;
+  border-color: #fca5a5;
+  color: #dc2626;
+}
+
+/* ==========================================================================
+   VACATION FORM TOOLBAR (SCREEN ONLY - HIDDEN ON PRINT)
+   ========================================================================== */
+.vac-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.94);
+  box-shadow: var(--lg-shadow);
+}
+
+.vac-toolbar-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vac-autofill-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: 15px;
+  background: rgba(239, 246, 255, 0.72);
+  border: 1px solid rgba(4, 72, 133, 0.14);
+}
+
+.vac-autofill-bar label {
+  margin: 0 !important;
+  font-size: 12px;
+  font-weight: 700;
+  color: #044885;
+  white-space: nowrap;
+}
+
+.vac-autofill-bar select,
+.vac-autofill-bar input {
+  width: auto !important;
+  min-height: 34px !important;
+  padding: 4px 10px !important;
+  font-size: 12.5px !important;
+  border-radius: 10px !important;
+}
+
+/* ==========================================================================
+   100% EXACT DITTO DIGITAL FORM — LEAVE AND TRAVEL REQUEST (A4 PAPER SHEET)
+   ========================================================================== */
+.vac-paper-stage {
+  width: 100%;
+  overflow-x: auto;
+  padding: 6px 2px 24px;
+  display: flex;
+  justify-content: center;
+}
+
+.vac-paper-sheet {
+  width: 820px;
+  min-width: 820px;
+  background: #ffffff;
+  color: #000000;
+  padding: 26px 28px 28px;
+  border-radius: 4px;
+  box-shadow: 0 18px 54px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.08);
+  font-family: Arial, "Segoe UI", Tahoma, Helvetica, sans-serif !important;
+  letter-spacing: 0 !important;
+  line-height: 1.25;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* Reset global input/textarea/label rules strictly inside the PDF form */
+.vac-paper-sheet input,
+.vac-paper-sheet textarea,
+.vac-paper-sheet select {
+  width: 100%;
+  min-height: 0 !important;
+  padding: 1px 5px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: #000000 !important;
+  font-family: Arial, "Segoe UI", Tahoma, Helvetica, sans-serif !important;
+  font-size: 12.5px !important;
+  line-height: 1.2 !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+.vac-paper-sheet input:focus,
+.vac-paper-sheet textarea:focus {
+  background: rgba(219, 234, 254, 0.42) !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+.vac-paper-sheet textarea {
+  resize: none !important;
+  overflow: hidden;
+  padding: 3px 6px !important;
+  line-height: 1.35 !important;
+}
+
+/* Outer Thick Black Border enclosing the entire Leave & Travel Request Form */
+.vac-frame {
+  border: 2px solid #000000;
+  width: 100%;
+  background: #ffffff;
+}
+
+/* ---- 1. HEADER BOX ---- */
+.vac-header {
+  display: grid;
+  grid-template-columns: 41.2% 58.8%;
+  border-bottom: 2px solid #000000;
+}
+
+.vac-header-logo {
+  border-right: 2px solid #000000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 14px;
+  min-height: 76px;
+}
+
+.vac-header-logo img {
+  max-height: 64px;
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  display: block;
+}
+
+.vac-header-titles {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+}
+
+.vac-header-en {
+  border-bottom: 2px solid #000000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  color: #000000;
+  padding: 4px 10px;
+  text-align: center;
+}
+
+.vac-header-ar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 19px;
+  font-weight: 600;
+  color: #000000;
+  padding: 2px 10px;
+  direction: rtl;
+  font-family: Arial, Tahoma, "Segoe UI", sans-serif;
+}
+
+/* ---- 2. EMPLOYEE INFO GRID (5 ROWS x 4 COLS) ---- */
+.vac-emp-row {
+  display: grid;
+  grid-template-columns: 20.6% 44.0% 17.7% 17.7%;
+  border-bottom: 1px solid #000000;
+  min-height: 25px;
+}
+
+.vac-cell {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 2px 5px;
+  font-size: 12.5px;
+  color: #000000;
+}
+
+.vac-cell.br {
+  border-right: 1px solid #000000;
+}
+
+.vac-cell.lbl-r {
+  justify-content: flex-end;
+  font-weight: 700;
+  padding-right: 5px;
+  text-align: right;
+}
+
+.vac-cell.lbl-l {
+  justify-content: flex-start;
+  font-weight: 700;
+  padding-left: 4px;
+  text-align: left;
+}
+
+.vac-cell.lbl-ar-r {
+  justify-content: flex-end;
+  font-weight: 700;
+  padding-right: 14px;
+  direction: rtl;
+  font-size: 12.5px;
+}
+
+.vac-cell.lbl-ar-l {
+  justify-content: flex-start;
+  font-weight: 700;
+  padding-left: 5px;
+  direction: ltr;
+  font-size: 12.5px;
+}
+
+.vac-cell.inp {
+  padding: 0;
+}
+
+.vac-cell.inp input {
+  height: 100%;
+  min-height: 23px !important;
+}
+
+/* ---- 3. LEAVE DATES ROW (6 COLS) + ARABIC SUB-ROW ---- */
+.vac-dates-row {
+  display: grid;
+  grid-template-columns: 20.6% 20.6% 15.3% 15.8% 17.7% 10.0%;
+  border-bottom: 1px solid #000000;
+  min-height: 25px;
+}
+
+.vac-dates-ar-row {
+  display: grid;
+  grid-template-columns: 41.2% 31.1% 27.7%;
+  border-bottom: 1px solid #000000;
+  min-height: 23px;
+  align-items: center;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.vac-dates-ar-row > span {
+  padding: 2px 5px;
+  display: block;
+}
+
+/* ---- 4. REASON FOR LEAVE & NOTES ---- */
+.vac-reason-row {
+  display: grid;
+  grid-template-columns: 20.6% 20.6% 58.8%;
+  border-bottom: 1px solid #000000;
+  min-height: 25px;
+}
+
+.vac-notes-row {
+  display: grid;
+  grid-template-columns: 9.1% 90.9%;
+  border-bottom: 1px solid #000000;
+  min-height: 50px;
+}
+
+/* ---- 5. TYPE OF LEAVE REQUESTED ---- */
+.vac-type-section {
+  border-bottom: 1px solid #000000;
+}
+
+.vac-type-top {
+  display: grid;
+  grid-template-columns: 33.0% 67.0%;
+  min-height: 23px;
+}
+
+.vac-type-title-box {
+  border-right: 1px solid #000000;
+  border-bottom: 1px solid #000000;
+  display: flex;
+  align-items: center;
+  padding: 2px 5px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.vac-type-grid {
+  display: grid;
+  grid-template-columns: 36.5% 32.0% 31.5%;
+  padding: 5px 8px 7px 6px;
+  row-gap: 4px;
+  column-gap: 6px;
+  align-items: center;
+}
+
+.vac-type-col {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.vac-type-col.col-other {
+  align-self: start;
+}
+
+.vac-check-row {
+  display: grid;
+  grid-template-columns: 102px 21px minmax(0, 1fr);
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  user-select: none;
+  font-size: 12.5px;
+  color: #000000;
+}
+
+.vac-type-col.col-mid .vac-check-row {
+  grid-template-columns: 46px 21px minmax(0, 1fr);
+}
+
+.vac-type-col.col-other .vac-check-row {
+  grid-template-columns: 34px 21px minmax(0, 1fr);
+}
+
+.vac-check-ar {
+  text-align: center;
+  font-size: 12px;
+  direction: rtl;
+  white-space: nowrap;
+}
+
+.vac-check-box {
+  width: 21px;
+  height: 21px;
+  border: 1px solid #000000;
+  background: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 0;
+  transition: background 0.12s ease;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.vac-check-box.is-checked {
+  background: #c0504d !important;
+  color: #ffffff;
+}
+
+.vac-check-en {
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.vac-other-specify {
+  margin-top: 4px;
+  margin-left: 40px;
+  border-bottom: 1px dotted #666666;
+}
+
+.vac-other-specify.is-empty-hidden {
+  border-bottom-color: transparent;
+}
+
+/* ---- 6. ACCOMPANIED BY & AGE ---- */
+.vac-accomp-row {
+  display: grid;
+  grid-template-columns: 68.5% 7.6% 23.9%;
+  border-bottom: 1px solid #000000;
+  min-height: 25px;
+}
+
+.vac-accomp-ar-row {
+  display: grid;
+  grid-template-columns: 68.5% 31.5%;
+  border-bottom: 1px solid #000000;
+  min-height: 24px;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.vac-accomp-ar-row > span {
+  padding: 2px 6px;
+}
+
+/* ---- 7. TRAVEL SECTOR TABLE ---- */
+.vac-travel-head {
+  display: grid;
+  grid-template-columns: 24.4% 75.6%;
+  border-bottom: 1px solid #000000;
+  min-height: 25px;
+}
+
+.vac-travel-cols {
+  display: grid;
+  grid-template-columns: 28.4% 28.4% 15.6% 27.6%;
+  border-bottom: 1px solid #000000;
+  min-height: 24px;
+}
+
+.vac-travel-cols.is-header > div {
+  justify-content: center;
+  font-size: 12.5px;
+  font-weight: 400;
+}
+
+/* ---- 8. CONTACT ADDRESS & TELEPHONE ---- */
+.vac-contact-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 10px 2px 5px;
+  border-bottom: 1px solid #000000;
+  min-height: 25px;
+  font-size: 12.5px;
+}
+
+.vac-address-row {
+  display: grid;
+  grid-template-columns: 9.1% 90.9%;
+  border-bottom: 1px solid #000000;
+  min-height: 25px;
+}
+
+.vac-tel-row {
+  display: grid;
+  grid-template-columns: 4.1% 37.1% 15.4% 33.4% 10.0%;
+  border-bottom: 1px solid #000000;
+  min-height: 25px;
+}
+
+/* ---- 9. LAST WORKING DAY / FIRST DAY BACK (PARTIAL WIDTH 52.6%) ---- */
+.vac-partial-work-row {
+  display: grid;
+  grid-template-columns: 24.4% 28.2% 47.4%;
+  min-height: 25px;
+}
+
+.vac-partial-work-row .vac-cell.boxed {
+  border-right: 1px solid #000000;
+  border-bottom: 1px solid #000000;
+}
+
+/* ---- 10. SPACER + UNPAID VACATION AMOUNT (PARTIAL WIDTH 82.2%) ---- */
+.vac-spacer-gap {
+  height: 15px;
+}
+
+.vac-unpaid-row {
+  display: grid;
+  grid-template-columns: 24.4% 28.2% 29.6% 17.8%;
+  min-height: 25px;
+}
+
+.vac-unpaid-row .vac-cell.boxed {
+  border-top: 1px solid #000000;
+  border-right: 1px solid #000000;
+  border-bottom: 1px solid #000000;
+}
+
+/* ---- 11. SIGNATURES BLOCK (3 COLUMNS ABOVE THICK DIVIDER) ---- */
+.vac-signatures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  padding: 20px 26px 10px;
+  border-bottom: 2px solid #000000;
+}
+
+.vac-sign-col {
+  display: flex;
+  flex-direction: column;
+}
+
+.vac-sign-line-box {
+  position: relative;
+  height: 32px;
+  border-bottom: 1px solid #444444;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.vac-sign-line-box input {
+  text-align: center;
+  font-style: italic;
+  font-family: Georgia, "Times New Roman", serif !important;
+  font-size: 13px !important;
+  height: 24px;
+}
+
+.vac-sign-img {
+  max-height: 34px;
+  max-width: 100%;
+  object-fit: contain;
+  display: block;
+  margin-bottom: -2px;
+}
+
+.vac-sign-pad-trigger {
+  position: absolute;
+  right: 0;
+  top: 0;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: rgba(4, 72, 133, 0.09);
+  color: #044885;
+  font-size: 10px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  opacity: 0.72;
+  transition: opacity 0.14s, background 0.14s;
+}
+
+.vac-sign-pad-trigger:hover {
+  opacity: 1;
+  background: rgba(4, 72, 133, 0.18);
+}
+
+.vac-sign-labels {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 10.5px;
+  color: #000000;
+  padding: 1px 0 3px;
+}
+
+.vac-sign-date-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  color: #000000;
+}
+
+.vac-sign-date-row input {
+  font-size: 11px !important;
+  padding: 0 3px !important;
+}
+
+/* ---- 12. BOTTOM DUAL-COLUMN OFFICIAL USE SECTION ---- */
+.vac-official-grid {
+  display: grid;
+  grid-template-columns: 45.5% 47.0%;
+  justify-content: space-between;
+  padding: 8px 14px 12px 6px;
+}
+
+.vac-official-col {
+  display: flex;
+  flex-direction: column;
+}
+
+.vac-official-heading {
+  font-size: 13px;
+  font-weight: 700;
+  color: #000000;
+  padding-bottom: 3px;
+  border-bottom: 2px solid #000000;
+  margin-bottom: 7px;
+}
+
+.vac-official-line {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  border-bottom: 1px solid #000000;
+  min-height: 28px;
+  padding-bottom: 2px;
+  font-size: 12.5px;
+  color: #000000;
+}
+
+.vac-official-line > span {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.vac-official-line-split {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  min-height: 28px;
+  padding-top: 2px;
+  font-size: 12.5px;
+  color: #000000;
+}
+
+.vac-official-line-split > span {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.vac-official-line-split .vac-inline-underline {
+  flex: 1;
+  border-bottom: 1px solid #000000;
+  padding-bottom: 1px;
+}
+
+/* Date helper widget inside form cells */
+.vac-date-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+
+.vac-date-wrap input[type="text"] {
+  width: 100%;
+}
+
+.vac-date-picker-btn {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  padding: 0;
+  background: transparent;
+  color: #64748b;
+  display: inline-grid;
+  place-items: center;
+  opacity: 0;
+  transition: opacity 0.12s;
+  border-radius: 4px;
+}
+
+.vac-date-wrap:hover .vac-date-picker-btn,
+.vac-date-wrap:focus-within .vac-date-picker-btn {
+  opacity: 0.9;
+}
+
+.vac-date-picker-btn:hover {
+  background: rgba(4, 72, 133, 0.1);
+  color: #044885;
+}
+
+.vac-date-hidden {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  width: 1px !important;
+  height: 1px !important;
+}
+
+/* Signature Pad Modal */
+.hra-sig-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.hra-sig-modal {
+  width: min(480px, 100%);
+  background: #ffffff;
+  border-radius: 20px;
+  padding: 20px;
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hra-sig-canvas {
+  width: 100%;
+  height: 180px;
+  border: 1.5px dashed #cbd5e1;
+  border-radius: 14px;
+  background: #f8fafc;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.hra-empty {
+  color: #64748b;
+  font-size: 13.5px;
+  text-align: center;
+  padding: 28px 16px;
+}
+
+/* Toast */
+.hra-toast {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 100;
+  padding: 12px 18px;
+  border-radius: 14px;
+  font-size: 13.5px;
+  font-weight: 700;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.2);
+}
+
+.hra-toast.ok {
+  background: #044885;
+  color: #ffffff;
+}
+
+.hra-toast.err {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+@media (max-width: 1240px) {
+  .hra-services-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .hra-services-grid {
+    grid-template-columns: 1fr;
+  }
+  .vac-paper-stage {
+    justify-content: flex-start;
+  }
+}
+
+/* ==========================================================================
+   EXACT SINGLE-PAGE A4 PRINT STYLESHEET (100% DITTO TO PDF)
+   ========================================================================== */
+@page {
+  size: A4 portrait;
+  margin: 8mm 10mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .no-print,
+  .vac-toolbar,
+  .vac-autofill-bar,
+  .vac-sign-pad-trigger,
+  .vac-date-picker-btn,
+  .hra-toast,
+  .hra-sig-backdrop {
+    display: none !important;
+  }
+
+  .lg-stage {
+    padding: 0 !important;
+    margin: 0 !important;
+    gap: 0 !important;
+  }
+
+  .vac-paper-stage {
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    display: block !important;
+  }
+
+  .vac-paper-sheet {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  .vac-paper-sheet input,
+  .vac-paper-sheet textarea {
+    background: transparent !important;
+  }
+
+  .vac-other-specify.is-empty-hidden {
+    display: none !important;
+  }
+
+  .vac-header-logo {
+    min-height: 70px !important;
+  }
+
+  .vac-header-logo img {
+    max-height: 58px !important;
+  }
+
+  .vac-emp-row,
+  .vac-dates-row,
+  .vac-reason-row,
+  .vac-accomp-row,
+  .vac-travel-head,
+  .vac-contact-banner,
+  .vac-address-row,
+  .vac-tel-row,
+  .vac-partial-work-row,
+  .vac-unpaid-row {
+    min-height: 23px !important;
+  }
+
+  .vac-travel-cols {
+    min-height: 22px !important;
+  }
+
+  .vac-notes-row {
+    min-height: 44px !important;
+  }
+
+  .vac-official-line,
+  .vac-official-line-split {
+    min-height: 26px !important;
+  }
+}

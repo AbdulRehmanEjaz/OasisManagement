@@ -10,7 +10,14 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-export type PanelId = "hub" | "survey" | "kpi" | "hr" | "fleet" | "assets";
+export type PanelId =
+  | "hub"
+  | "survey"
+  | "kpi"
+  | "hr"
+  | "fleet"
+  | "assets"
+  | "hraffairs";
 
 const PANELS: Array<{ id: PanelId; label: string; href: string }> = [
   { id: "hub", label: "Hub", href: "/" },
@@ -19,6 +26,7 @@ const PANELS: Array<{ id: PanelId; label: string; href: string }> = [
   { id: "hr", label: "Workforce", href: "/hr" },
   { id: "fleet", label: "Fleet", href: "/fleet" },
   { id: "assets", label: "Assets", href: "/assets" },
+  { id: "hraffairs", label: "HR Affairs", href: "/hraffairs" },
 ];
 
 export type LgNavItem = {
@@ -366,7 +374,7 @@ export function LgShell({
   searchValue,
   onSearchChange,
   promoEyebrow = "OPERATIONS CONTROL",
-  promoTitle = "5 Connected Panels",
+  promoTitle = "6 Connected Panels",
   promoActionLabel = "Open Operations Hub",
   promoHref = "/",
   topbarExtra,

@@ -7,6 +7,7 @@ import {
   MapPin,
   Truck,
   Package,
+  FileSignature,
 } from "lucide-react";
 import { redirect } from "next/navigation";
 
@@ -67,6 +68,16 @@ const WORKSPACES = [
     tint: "rgba(245, 243, 255, 0.92)",
     icon: "assets",
   },
+  {
+    index: "06",
+    href: "/hraffairs",
+    title: "HR & Employee Affairs",
+    desc: "Handle employee leave & travel request forms, loan applications, certificates, digital signatures, and HR approvals.",
+    tags: ["Vacation Forms", "Loan Requests", "Digital Forms"],
+    accent: "linear-gradient(135deg, #be123c 0%, #e11d48 100%)",
+    tint: "rgba(255, 241, 242, 0.92)",
+    icon: "hraffairs",
+  },
 ] as const;
 
 function WorkspaceIcon({ kind }: { kind: (typeof WORKSPACES)[number]["icon"] }) {
@@ -80,7 +91,8 @@ function WorkspaceIcon({ kind }: { kind: (typeof WORKSPACES)[number]["icon"] }) 
   if (kind === "kpi") return <Sprout size={22} />;
   if (kind === "hr") return <HardHat size={22} />;
   if (kind === "fleet") return <Truck size={22} />;
-  return <Package size={22} />;
+  if (kind === "assets") return <Package size={22} />;
+  return <FileSignature size={22} />;
 }
 
 export default async function Home({

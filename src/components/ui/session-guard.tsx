@@ -1,7 +1,13 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-export type GuardPanel = "survey" | "kpi" | "hr" | "fleet" | "assets";
+export type GuardPanel =
+  | "survey"
+  | "kpi"
+  | "hr"
+  | "fleet"
+  | "assets"
+  | "hraffairs";
 
 const KEY_PREFIX = "advacon_tab_auth_";
 
@@ -43,6 +49,13 @@ async function serverLogout(panel: GuardPanel) {
         body: JSON.stringify({ action: "logout" }),
         keepalive: true,
       });
+    } else if (panel === "hraffairs") {
+      await fetch("/api/hraffairs/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "logout" }),
+        keepalive: true,
+      });
     } else {
       await fetch("/api/auth", {
         method: "POST",
@@ -58,6 +71,7 @@ function heartbeatEndpoint(panel: GuardPanel): string {
   if (panel === "hr") return "/api/hr/auth";
   if (panel === "fleet") return "/api/fleet/auth";
   if (panel === "assets") return "/api/assets/auth";
+  if (panel === "hraffairs") return "/api/hraffairs/auth";
   return `/api/auth?dashboard=${panel}`;
 }
 
