@@ -347,7 +347,7 @@ export default function VacationRequestForm({
             {/* 2. EMPLOYEE INFO ROWS (5 ROWS x 4 COLS) */}
             {/* Row 1: Name | [input] | Employee ID. | [input] */}
             <div className="vac-emp-row">
-              <div className="vac-cell br lbl-r">Name</div>
+              <div className="vac-cell br lbl-l">Name</div>
               <div className="vac-cell br inp">
                 <input
                   type="text"
@@ -371,7 +371,7 @@ export default function VacationRequestForm({
 
             {/* Row 2: الاسم | [input] | الرقم الوظيفي | [input] */}
             <div className="vac-emp-row">
-              <div className="vac-cell br lbl-ar-r" dir="rtl">
+              <div className="vac-cell br lbl-ar-l">
                 الاسم
               </div>
               <div className="vac-cell br inp">
@@ -401,7 +401,7 @@ export default function VacationRequestForm({
 
             {/* Row 3: Job Title | [input] | Department / Site | [input] */}
             <div className="vac-emp-row">
-              <div className="vac-cell br lbl-r">Job Title</div>
+              <div className="vac-cell br lbl-l">Job Title</div>
               <div className="vac-cell br inp">
                 <input
                   type="text"
@@ -425,7 +425,7 @@ export default function VacationRequestForm({
 
             {/* Row 4: الوظيفة | [input] | القسم / المشروع | [input] */}
             <div className="vac-emp-row">
-              <div className="vac-cell br lbl-ar-r" dir="rtl">
+              <div className="vac-cell br lbl-ar-l">
                 الوظيفة
               </div>
               <div className="vac-cell br inp">
@@ -455,7 +455,7 @@ export default function VacationRequestForm({
 
             {/* Row 5: Contract Start Date | [date] | Contract End Date | [date] */}
             <div className="vac-emp-row">
-              <div className="vac-cell br lbl-r">Contract Start Date</div>
+              <div className="vac-cell br lbl-l">Contract Start Date</div>
               <div className="vac-cell br inp">
                 <FormDateCell
                   ariaLabel="Contract Start Date"
