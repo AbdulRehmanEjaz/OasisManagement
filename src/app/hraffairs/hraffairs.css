@@ -370,15 +370,15 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 5px 10px;
-  min-height: 82px;
+  padding: 5px 12px;
+  min-height: 84px;
 }
 
 .vac-header-logo img {
-  width: 248px;
-  max-width: 94%;
-  max-height: 76px;
+  width: 226px;
   height: auto;
+  max-width: 92%;
+  max-height: 78px;
   object-fit: contain;
   display: block;
 }
@@ -1046,12 +1046,14 @@
   }
 
   .vac-header-logo {
-    min-height: 74px !important;
+    min-height: 76px !important;
+    padding: 4px 10px !important;
   }
 
   .vac-header-logo img {
-    width: 228px !important;
-    max-height: 68px !important;
+    width: 208px !important;
+    height: auto !important;
+    max-height: 71px !important;
   }
 
   .vac-emp-row,

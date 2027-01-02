@@ -332,7 +332,7 @@ export default function VacationRequestForm({
             <div className="vac-header">
               <div className="vac-header-logo">
                 <img
-                  src="/branding/advacon-contracting-logo.png?v=2"
+                  src="/branding/advacon-contracting-logo.png?v=3"
                   alt="ADVACON Contracting - Advanced Concepts Contracting Co. Ltd."
                 />
               </div>
