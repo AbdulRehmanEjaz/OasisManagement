@@ -126,6 +126,11 @@ export type DirectoryEmployee = {
   full_name: string;
   position: string;
   site: string;
+  contract_end_date: string;
+  contract_status?: string;
+  nationality?: string;
+  project_no?: string;
+  staff_group?: string;
   source: "directory" | "workforce";
 };
 
@@ -236,10 +241,168 @@ export function nextVacationCode(items: Array<{ request_code: string }>): string
   return `VAC-${String(max + 1).padStart(3, "0")}`;
 }
 
-export function calculateInclusiveDays(startYmd: string, endYmd: string): string {
-  const m1 = /^(\d{4})-(\d{2})-(\d{2})$/.exec(startYmd.trim());
-  const m2 = /^(\d{4})-(\d{2})-(\d{2})$/.exec(endYmd.trim());
-  if (!m1 || !m2) return "";
+const MONTH_ABBR = [
+  "JAN",
+  "FEB",
+  "MAR",
+  "APR",
+  "MAY",
+  "JUN",
+  "JUL",
+  "AUG",
+  "SEP",
+  "OCT",
+  "NOV",
+  "DEC",
+] as const;
+
+const MONTH_NAME_TO_NUM: Record<string, number> = {
+  jan: 1,
+  january: 1,
+  feb: 2,
+  february: 2,
+  mar: 3,
+  march: 3,
+  apr: 4,
+  april: 4,
+  may: 5,
+  jun: 6,
+  june: 6,
+  jul: 7,
+  july: 7,
+  aug: 8,
+  august: 8,
+  sep: 9,
+  sept: 9,
+  september: 9,
+  oct: 10,
+  october: 10,
+  nov: 11,
+  november: 11,
+  dec: 12,
+  december: 12,
+};
+
+function makeValidYmd(year: number, month: number, day: number): string {
+  if (
+    !Number.isInteger(year) ||
+    !Number.isInteger(month) ||
+    !Number.isInteger(day) ||
+    year < 1900 ||
+    year > 2199 ||
+    month < 1 ||
+    month > 12 ||
+    day < 1 ||
+    day > 31
+  ) {
+    return "";
+  }
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  if (
+    dt.getUTCFullYear() !== year ||
+    dt.getUTCMonth() !== month - 1 ||
+    dt.getUTCDate() !== day
+  ) {
+    return "";
+  }
+  return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+function normalizeYear(rawYear: string): number {
+  const n = Number(rawYear);
+  if (rawYear.length === 2) {
+    return n >= 70 ? 1900 + n : 2000 + n;
+  }
+  return n;
+}
+
+/**
+ * Parses common calendar date strings into canonical YYYY-MM-DD:
+ * - YYYY-MM-DD / YYYY/MM/DD (ISO)
+ * - DD-MMM-YYYY / DD MMM YYYY / DD/MMM/YYYY / DD:MMM:YYYY (e.g. 30-JAN-2027, 15 Feb 2027)
+ * - MMM DD, YYYY (e.g. Feb 15, 2027)
+ * - DD/MM/YYYY / DD-MM-YYYY (Saudi/international day-first order)
+ */
+export function parseDateToYmd(val: string): string {
+  const s = val.trim();
+  if (!s) return "";
+
+  // ISO: YYYY-MM-DD or YYYY/MM/DD (optionally with trailing T... timestamp)
+  let m = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T\s].*)?$/.exec(s);
+  if (m) {
+    return makeValidYmd(Number(m[1]), Number(m[2]), Number(m[3]));
+  }
+
+  // DD-MMM-YYYY, DD MMM YYYY, DD/MMM/YYYY, DD:MMM:YYYY
+  m = /^(\d{1,2})[\s:/-]+([A-Za-z]{3,9})[\s:/-]+(\d{2,4})$/.exec(s);
+  if (m) {
+    const mon = MONTH_NAME_TO_NUM[m[2].toLowerCase()];
+    if (mon) {
+      return makeValidYmd(normalizeYear(m[3]), mon, Number(m[1]));
+    }
+  }
+
+  // MMM DD, YYYY or MMM-DD-YYYY
+  m = /^([A-Za-z]{3,9})[\s:/-]+(\d{1,2}),?[\s:/-]+(\d{2,4})$/.exec(s);
+  if (m) {
+    const mon = MONTH_NAME_TO_NUM[m[1].toLowerCase()];
+    if (mon) {
+      return makeValidYmd(normalizeYear(m[3]), mon, Number(m[2]));
+    }
+  }
+
+  // DD/MM/YYYY or DD-MM-YYYY or DD.MM.YYYY
+  m = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})$/.exec(s);
+  if (m) {
+    const a = Number(m[1]);
+    const b = Number(m[2]);
+    const y = normalizeYear(m[3]);
+    // Day-first (DD/MM/YYYY) by default; fall back to MM/DD/YYYY only if b > 12 and a <= 12
+    if (b > 12 && a <= 12) {
+      return makeValidYmd(y, a, b);
+    }
+    return makeValidYmd(y, b, a);
+  }
+
+  return "";
+}
+
+export function getLocalTodayYmd(now: Date = new Date()): string {
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+/**
+ * Returns the canonical YYYY-MM-DD contract end date if it is still active
+ * (today or in the future). If the contract is already expired as per today
+ * (or blank/unparseable), returns "" so the user can fill it manually.
+ */
+export function getActiveContractEndDate(
+  contractEndDate: string,
+  todayYmd: string = getLocalTodayYmd(),
+): string {
+  const ymd = parseDateToYmd(contractEndDate);
+  if (!ymd) return "";
+  if (ymd < todayYmd) return "";
+  return ymd;
+}
+
+export function isDateExpired(
+  dateStr: string,
+  todayYmd: string = getLocalTodayYmd(),
+): boolean {
+  const ymd = parseDateToYmd(dateStr);
+  return Boolean(ymd && ymd < todayYmd);
+}
+
+export function calculateInclusiveDays(startVal: string, endVal: string): string {
+  const startYmd = parseDateToYmd(startVal);
+  const endYmd = parseDateToYmd(endVal);
+  if (!startYmd || !endYmd) return "";
+  const m1 = /^(\d{4})-(\d{2})-(\d{2})$/.exec(startYmd)!;
+  const m2 = /^(\d{4})-(\d{2})-(\d{2})$/.exec(endYmd)!;
   const d1 = Date.UTC(Number(m1[1]), Number(m1[2]) - 1, Number(m1[3]));
   const d2 = Date.UTC(Number(m2[1]), Number(m2[2]) - 1, Number(m2[3]));
   if (d2 < d1) return "";
@@ -261,7 +424,13 @@ export function leaveTypeSummary(
 }
 
 export function formatDisplayDate(val: string): string {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(val.trim());
-  if (!m) return val;
-  return `${m[3]}/${m[2]}/${m[1]}`;
+  const trimmed = val.trim();
+  if (!trimmed) return "";
+  const ymd = parseDateToYmd(trimmed);
+  if (!ymd) return trimmed;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
+  if (!m) return trimmed;
+  const mon = MONTH_ABBR[Number(m[2]) - 1];
+  if (!mon) return trimmed;
+  return `${m[3]}-${mon}-${m[1]}`;
 }

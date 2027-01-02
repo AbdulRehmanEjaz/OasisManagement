@@ -75,6 +75,13 @@ async function ensureAssetsSchema(db: D1Database) {
       full_name TEXT NOT NULL,
       position TEXT NOT NULL DEFAULT '',
       site TEXT NOT NULL DEFAULT '',
+      contract_end_date TEXT NOT NULL DEFAULT '',
+      nationality TEXT NOT NULL DEFAULT '',
+      project_no TEXT NOT NULL DEFAULT '',
+      staff_group TEXT NOT NULL DEFAULT '',
+      serial_no TEXT NOT NULL DEFAULT '',
+      contract_status TEXT NOT NULL DEFAULT '',
+      extra_data TEXT NOT NULL DEFAULT '{}',
       updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
     )`),
   ]);
@@ -84,6 +91,23 @@ async function ensureAssetsSchema(db: D1Database) {
       .run();
   } catch {
     // Column already exists
+  }
+  for (const colDef of [
+    "contract_end_date TEXT NOT NULL DEFAULT ''",
+    "nationality TEXT NOT NULL DEFAULT ''",
+    "project_no TEXT NOT NULL DEFAULT ''",
+    "staff_group TEXT NOT NULL DEFAULT ''",
+    "serial_no TEXT NOT NULL DEFAULT ''",
+    "contract_status TEXT NOT NULL DEFAULT ''",
+    "extra_data TEXT NOT NULL DEFAULT '{}'",
+  ]) {
+    try {
+      await db
+        .prepare(`ALTER TABLE assets_employees ADD COLUMN ${colDef}`)
+        .run();
+    } catch {
+      // Column already exists
+    }
   }
   assetsSchemaReady = true;
 }
@@ -386,6 +410,13 @@ export const employeeInputSchema = z.object({
   full_name: z.string().trim().min(1, "Employee name is required.").max(160),
   position: z.string().trim().max(160).optional().default(""),
   site: z.string().trim().max(120).optional().default(""),
+  contract_end_date: z.string().trim().max(64).optional().default(""),
+  contract_status: z.string().trim().max(120).optional().default(""),
+  nationality: z.string().trim().max(80).optional().default(""),
+  project_no: z.string().trim().max(80).optional().default(""),
+  staff_group: z.string().trim().max(120).optional().default(""),
+  serial_no: z.string().trim().max(32).optional().default(""),
+  extra_data: z.string().max(4000).optional().default("{}"),
 });
 
 export type EmployeeInput = z.infer<typeof employeeInputSchema>;
@@ -393,7 +424,10 @@ export type EmployeeInput = z.infer<typeof employeeInputSchema>;
 export async function listEmployees(db: D1Database): Promise<AssetEmployee[]> {
   const res = await db
     .prepare(
-      `SELECT iqama_number, full_name, position, site, updated_at FROM assets_employees ORDER BY full_name ASC`,
+      `SELECT iqama_number, full_name, position, site, contract_end_date,
+              contract_status, nationality, project_no, staff_group,
+              serial_no, extra_data, updated_at
+       FROM assets_employees ORDER BY full_name ASC`,
     )
     .all<Record<string, unknown>>();
   return (res.results || []).map((r) => ({
@@ -401,6 +435,13 @@ export async function listEmployees(db: D1Database): Promise<AssetEmployee[]> {
     full_name: String(r.full_name ?? ""),
     position: String(r.position ?? ""),
     site: String(r.site ?? ""),
+    contract_end_date: String(r.contract_end_date ?? ""),
+    contract_status: String(r.contract_status ?? ""),
+    nationality: String(r.nationality ?? ""),
+    project_no: String(r.project_no ?? ""),
+    staff_group: String(r.staff_group ?? ""),
+    serial_no: String(r.serial_no ?? ""),
+    extra_data: String(r.extra_data ?? "{}"),
     updated_at: String(r.updated_at ?? ""),
   }));
 }
@@ -417,15 +458,47 @@ export async function upsertEmployees(
       chunk.map((emp) =>
         db
           .prepare(
-            `INSERT INTO assets_employees (iqama_number, full_name, position, site, updated_at)
-             VALUES (?, ?, ?, ?, ?)
+            `INSERT INTO assets_employees (
+               iqama_number, full_name, position, site,
+               contract_end_date, contract_status, nationality,
+               project_no, staff_group, serial_no, extra_data, updated_at
+             )
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
              ON CONFLICT(iqama_number) DO UPDATE SET
                full_name = excluded.full_name,
                position = excluded.position,
                site = CASE WHEN excluded.site != '' THEN excluded.site ELSE assets_employees.site END,
+               contract_end_date = CASE
+                 WHEN excluded.contract_end_date != '' THEN excluded.contract_end_date
+                 WHEN excluded.contract_status != '' THEN ''
+                 ELSE assets_employees.contract_end_date
+               END,
+               contract_status = CASE
+                 WHEN excluded.contract_status != '' THEN excluded.contract_status
+                 WHEN excluded.contract_end_date != '' THEN ''
+                 ELSE assets_employees.contract_status
+               END,
+               nationality = CASE WHEN excluded.nationality != '' THEN excluded.nationality ELSE assets_employees.nationality END,
+               project_no = CASE WHEN excluded.project_no != '' THEN excluded.project_no ELSE assets_employees.project_no END,
+               staff_group = CASE WHEN excluded.staff_group != '' THEN excluded.staff_group ELSE assets_employees.staff_group END,
+               serial_no = CASE WHEN excluded.serial_no != '' THEN excluded.serial_no ELSE assets_employees.serial_no END,
+               extra_data = CASE WHEN excluded.extra_data != '{}' AND excluded.extra_data != '' THEN excluded.extra_data ELSE assets_employees.extra_data END,
                updated_at = excluded.updated_at`,
           )
-          .bind(emp.iqama_number, emp.full_name, emp.position, emp.site, now),
+          .bind(
+            emp.iqama_number,
+            emp.full_name,
+            emp.position,
+            emp.site,
+            emp.contract_end_date,
+            emp.contract_status,
+            emp.nationality,
+            emp.project_no,
+            emp.staff_group,
+            emp.serial_no,
+            emp.extra_data || "{}",
+            now,
+          ),
       ),
     );
   }

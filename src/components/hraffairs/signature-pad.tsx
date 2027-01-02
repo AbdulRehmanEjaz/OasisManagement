@@ -26,7 +26,7 @@ export default function SignaturePadModal({
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     ctx.lineWidth = 2.4;
-    ctx.strokeStyle = "#0f172a";
+    ctx.strokeStyle = "#064885";
     if (initialValue) {
       const img = new Image();
       img.onload = () => {

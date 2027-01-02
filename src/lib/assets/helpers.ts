@@ -50,6 +50,13 @@ export type AssetEmployee = {
   full_name: string;
   position: string;
   site: string;
+  contract_end_date: string;
+  contract_status?: string;
+  nationality?: string;
+  project_no?: string;
+  staff_group?: string;
+  serial_no?: string;
+  extra_data?: string;
   updated_at?: string;
 };
 

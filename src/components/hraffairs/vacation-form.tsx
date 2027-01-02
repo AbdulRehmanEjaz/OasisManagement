@@ -16,6 +16,8 @@ import {
   VACATION_STATUSES,
   calculateInclusiveDays,
   formatDisplayDate,
+  getActiveContractEndDate,
+  parseDateToYmd,
   type DirectoryEmployee,
   type LeaveTypeId,
   type VacationRequestFormValues,
@@ -27,7 +29,7 @@ import SignaturePadModal from "./signature-pad";
  * Paper-authentic date cell:
  * - Pure blank white cell when empty (no browser dd/mm/yyyy ghost text!)
  * - Supports typing any date format OR clicking the subtle calendar icon to pick from a calendar
- * - Formats YYYY-MM-DD as crisp DD/MM/YYYY for print/display while keeping picker synchronized
+ * - Formats dates as crisp DD-MMM-YYYY (e.g. 30-JAN-2027) for print/display while keeping picker synchronized
  */
 function FormDateCell({
   value,
@@ -43,10 +45,10 @@ function FormDateCell({
   ariaLabel: string;
 }) {
   const pickerRef = useRef<HTMLInputElement>(null);
-  const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.test(value.trim())
-    ? value.trim()
-    : "";
-  const displayValue = isoMatch ? formatDisplayDate(isoMatch) : value;
+  const [focused, setFocused] = useState(false);
+  const [draft, setDraft] = useState("");
+  const isoMatch = parseDateToYmd(value);
+  const displayValue = focused ? draft : formatDisplayDate(value);
 
   function openPicker() {
     if (readOnly) return;
@@ -72,7 +74,26 @@ function FormDateCell({
         readOnly={readOnly}
         aria-label={ariaLabel}
         style={{ textAlign: align }}
-        onChange={(e) => onChange(e.target.value)}
+        onFocus={() => {
+          setFocused(true);
+          setDraft(formatDisplayDate(value));
+        }}
+        onBlur={() => {
+          setFocused(false);
+          const trimmed = draft.trim();
+          if (!trimmed) {
+            if (value !== "") onChange("");
+            return;
+          }
+          const ymd = parseDateToYmd(trimmed);
+          onChange(ymd || trimmed);
+        }}
+        onChange={(e) => {
+          const next = e.target.value;
+          setDraft(next);
+          const ymd = parseDateToYmd(next);
+          onChange(ymd || next);
+        }}
       />
       {!readOnly && (
         <>
@@ -83,7 +104,11 @@ function FormDateCell({
             aria-hidden="true"
             className="vac-date-hidden"
             value={isoMatch}
-            onChange={(e) => onChange(e.target.value)}
+            onChange={(e) => {
+              const picked = e.target.value;
+              setDraft(formatDisplayDate(picked));
+              onChange(picked);
+            }}
           />
           <button
             type="button"
@@ -183,6 +208,7 @@ export default function VacationRequestForm({
       employee_id: emp.employee_id || values.employee_id,
       job_title: emp.position || values.job_title,
       department_site: emp.site || values.department_site,
+      contract_end_date: getActiveContractEndDate(emp.contract_end_date),
     });
   }
 
@@ -207,8 +233,8 @@ export default function VacationRequestForm({
     sigSlot === "employee"
       ? "Employee Sign"
       : sigSlot === "supervisor"
-        ? "Immediate Supervisor Signature"
-        : "Manager Approval";
+        ? "Project Manager Signature"
+        : "Regional Manager Signature";
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -951,19 +977,19 @@ export default function VacationRequestForm({
                 </div>
               </div>
 
-              {/* Immediate Supervisor Signature */}
+              {/* Project Manager Signature */}
               <div className="vac-sign-col">
                 <div className="vac-sign-line-box">
                   {values.supervisor_sign_img ? (
                     <img
                       src={values.supervisor_sign_img}
-                      alt="Immediate Supervisor Signature"
+                      alt="Project Manager Signature"
                       className="vac-sign-img"
                     />
                   ) : (
                     <input
                       type="text"
-                      aria-label="Immediate Supervisor Signature"
+                      aria-label="Project Manager Signature"
                       value={values.supervisor_sign}
                       readOnly={readOnly}
                       onChange={(e) => patch("supervisor_sign", e.target.value)}
@@ -981,12 +1007,12 @@ export default function VacationRequestForm({
                   )}
                 </div>
                 <div className="vac-sign-labels">
-                  <span>Immediate Supervisor Signature</span>
+                  <span>Project Manager Signature</span>
                 </div>
                 <div className="vac-sign-date-row">
                   <span>Date:</span>
                   <FormDateCell
-                    ariaLabel="Immediate Supervisor Signature Date"
+                    ariaLabel="Project Manager Signature Date"
                     value={values.supervisor_sign_date}
                     readOnly={readOnly}
                     align="left"
@@ -995,19 +1021,19 @@ export default function VacationRequestForm({
                 </div>
               </div>
 
-              {/* Manager Approval */}
+              {/* Regional Manager Signature */}
               <div className="vac-sign-col">
                 <div className="vac-sign-line-box">
                   {values.manager_approval_img ? (
                     <img
                       src={values.manager_approval_img}
-                      alt="Manager Approval Signature"
+                      alt="Regional Manager Signature"
                       className="vac-sign-img"
                     />
                   ) : (
                     <input
                       type="text"
-                      aria-label="Manager Approval"
+                      aria-label="Regional Manager Signature"
                       value={values.manager_approval}
                       readOnly={readOnly}
                       onChange={(e) =>
@@ -1027,12 +1053,12 @@ export default function VacationRequestForm({
                   )}
                 </div>
                 <div className="vac-sign-labels">
-                  <span>Manager Approval</span>
+                  <span>Regional Manager Signature</span>
                 </div>
                 <div className="vac-sign-date-row">
                   <span>Date:</span>
                   <FormDateCell
-                    ariaLabel="Manager Approval Date"
+                    ariaLabel="Regional Manager Signature Date"
                     value={values.manager_approval_date}
                     readOnly={readOnly}
                     align="left"
@@ -1138,19 +1164,6 @@ export default function VacationRequestForm({
                     readOnly={readOnly}
                     onChange={(e) =>
                       patch("admin_govt_relation_coordinator", e.target.value)
-                    }
-                  />
-                </div>
-
-                <div className="vac-official-line">
-                  <span>Regional Manager Sign:</span>
-                  <input
-                    type="text"
-                    aria-label="Regional Manager Sign"
-                    value={values.admin_regional_manager_sign}
-                    readOnly={readOnly}
-                    onChange={(e) =>
-                      patch("admin_regional_manager_sign", e.target.value)
                     }
                   />
                 </div>

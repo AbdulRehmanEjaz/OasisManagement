@@ -3,6 +3,11 @@ import { useMemo, useRef, useState } from "react";
 import ExcelJS from "exceljs";
 import { Download, Loader2, Plus, Search, Trash2, Upload, Users } from "lucide-react";
 import type { AssetEmployee } from "@/lib/assets/helpers";
+import {
+  formatDisplayDate,
+  isDateExpired,
+  parseDateToYmd,
+} from "@/lib/hraffairs/helpers";
 
 function parseCsvLine(line: string): string[] {
   const out: string[] = [];
@@ -34,31 +39,165 @@ function parseCsvLine(line: string): string[] {
 
 function detectColumns(headers: string[]) {
   const norm = headers.map((h) => h.toLowerCase().trim());
-  const find = (patterns: RegExp[]) =>
-    norm.findIndex((h) => patterns.some((p) => p.test(h)));
+  const findByPriority = (patterns: RegExp[], exclude: number[] = []) => {
+    for (const p of patterns) {
+      const idx = norm.findIndex((h, i) => !exclude.includes(i) && p.test(h));
+      if (idx !== -1) return idx;
+    }
+    return -1;
+  };
 
-  const iqamaIdx = find([/iqama/, /national.?id/, /resident.?id/, /^id\b/, /\bid.?no/]);
-  const nameIdx = find([/full.?name/, /employee.?name/, /^name\b/, /employee/]);
-  const posIdx = find([/position/, /job.?title/, /designation/, /profession/, /title/, /role/]);
-  const siteIdx = find([/site/, /location/, /project/, /department/, /branch/]);
+  const iqamaIdx = findByPriority([
+    /iqama/,
+    /national.?id/,
+    /resident.?id/,
+    /\bid.?no/,
+    /^id\b/,
+    /الاقامة|الإقامة|الهوية/,
+  ]);
+  const nameIdx = findByPriority(
+    [/full.?name/, /employee.?name/, /^name\b/, /employee/, /الاسم/],
+    [iqamaIdx],
+  );
+  const posIdx = findByPriority(
+    [
+      /position/,
+      /job.?title/,
+      /designation/,
+      /profession/,
+      /title/,
+      /role/,
+      /الوظيفة|المهنة/,
+    ],
+    [iqamaIdx, nameIdx],
+  );
+  const projectNoIdx = findByPriority(
+    [/project.?no/, /project.?code/, /project.?id/, /رقم.*المشروع/],
+    [iqamaIdx, nameIdx, posIdx],
+  );
+  const siteIdx = findByPriority(
+    [/site/, /location/, /department/, /branch/, /project/, /الموقع|المشروع/],
+    [iqamaIdx, nameIdx, posIdx, projectNoIdx],
+  );
+  const nationalityIdx = findByPriority(
+    [/nationality/, /country/, /الجنسية/],
+    [iqamaIdx, nameIdx, posIdx, projectNoIdx, siteIdx],
+  );
+  const serialIdx = findByPriority(
+    [/^s\/?n\b/, /^sr\.?$/, /serial/, /^#$/, /م$/],
+    [iqamaIdx, nameIdx, posIdx, projectNoIdx, siteIdx, nationalityIdx],
+  );
+  const staffGroupIdx = findByPriority(
+    [/staff.?group/, /group/, /category/, /division/],
+    [iqamaIdx, nameIdx, posIdx, projectNoIdx, siteIdx, nationalityIdx, serialIdx],
+  );
+  const contractEndIdx = findByPriority(
+    [
+      /contract.?end/,
+      /end.?of.?contract/,
+      /contract.?exp/,
+      /نهاية\s*العقد/,
+      /تاريخ.*العقد/,
+      /contract.?to/,
+      /contract.?until/,
+      /^end.?date\b/,
+    ],
+    [iqamaIdx, nameIdx, posIdx, projectNoIdx, siteIdx, nationalityIdx, serialIdx, staffGroupIdx],
+  );
+  const contractStatusIdx = findByPriority(
+    [/contract.?status/, /حالة\s*العقد/],
+    [
+      iqamaIdx,
+      nameIdx,
+      posIdx,
+      projectNoIdx,
+      siteIdx,
+      nationalityIdx,
+      serialIdx,
+      staffGroupIdx,
+      contractEndIdx,
+    ],
+  );
 
-  return { iqamaIdx, nameIdx, posIdx, siteIdx };
+  return {
+    iqamaIdx,
+    nameIdx,
+    posIdx,
+    siteIdx,
+    nationalityIdx,
+    projectNoIdx,
+    serialIdx,
+    staffGroupIdx,
+    contractEndIdx,
+    contractStatusIdx,
+  };
+}
+
+function formatUtcDateYmd(dt: Date): string {
+  const y = dt.getUTCFullYear();
+  const m = String(dt.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(dt.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function unwrapCellValue(val: unknown): unknown {
+  if (val == null) return "";
+  if (val instanceof Date) return val;
+  if (typeof val === "object") {
+    const obj = val as Record<string, unknown>;
+    if ("result" in obj && obj.result != null) return unwrapCellValue(obj.result);
+    if ("text" in obj && obj.text != null) return obj.text;
+    if (Array.isArray(obj.richText)) {
+      return obj.richText
+        .map((part) => String((part as { text?: unknown }).text ?? ""))
+        .join("");
+    }
+  }
+  return val;
 }
 
 function cellText(val: unknown): string {
-  if (val == null) return "";
-  if (typeof val === "object" && "text" in (val as Record<string, unknown>)) {
-    return String((val as { text?: unknown }).text ?? "").trim();
+  const raw = unwrapCellValue(val);
+  if (raw == null) return "";
+  if (raw instanceof Date && !Number.isNaN(raw.getTime())) {
+    return formatUtcDateYmd(raw);
   }
-  if (typeof val === "object" && "result" in (val as Record<string, unknown>)) {
-    return String((val as { result?: unknown }).result ?? "").trim();
+  return String(raw).trim();
+}
+
+function parseContractEndCell(val: unknown): {
+  contract_end_date: string;
+  contract_status: string;
+} {
+  const raw = unwrapCellValue(val);
+  if (raw == null || raw === "") {
+    return { contract_end_date: "", contract_status: "" };
   }
-  return String(val).trim();
+  if (raw instanceof Date && !Number.isNaN(raw.getTime())) {
+    return { contract_end_date: formatUtcDateYmd(raw), contract_status: "" };
+  }
+  if (
+    typeof raw === "number" &&
+    Number.isFinite(raw) &&
+    raw >= 20000 &&
+    raw <= 90000
+  ) {
+    const dt = new Date(Date.UTC(1899, 11, 30) + Math.round(raw) * 86400000);
+    if (!Number.isNaN(dt.getTime())) {
+      return { contract_end_date: formatUtcDateYmd(dt), contract_status: "" };
+    }
+  }
+  const s = String(raw).trim();
+  if (!s) return { contract_end_date: "", contract_status: "" };
+  const ymd = parseDateToYmd(s);
+  if (ymd) return { contract_end_date: ymd, contract_status: "" };
+  // Non-date note (e.g. "غير محدد المدة" or "تم انهاء العقد")
+  return { contract_end_date: "", contract_status: s };
 }
 
 async function parseHrFile(file: File): Promise<AssetEmployee[]> {
   const lower = file.name.toLowerCase();
-  const rawRows: string[][] = [];
+  const rawRows: unknown[][] = [];
 
   if (lower.endsWith(".csv") || lower.endsWith(".txt")) {
     const text = await file.text();
@@ -71,8 +210,8 @@ async function parseHrFile(file: File): Promise<AssetEmployee[]> {
     const sheet = wb.worksheets[0];
     if (!sheet) throw new Error("No worksheet found in Excel file.");
     sheet.eachRow((row) => {
-      const vals = (row.values as unknown[]).slice(1).map(cellText);
-      if (vals.some((v) => v.length > 0)) rawRows.push(vals);
+      const vals = (row.values as unknown[]).slice(1);
+      if (vals.some((v) => cellText(v).length > 0)) rawRows.push(vals);
     });
   }
 
@@ -80,22 +219,107 @@ async function parseHrFile(file: File): Promise<AssetEmployee[]> {
     throw new Error("File must contain a header row and at least one employee row.");
   }
 
-  const { iqamaIdx, nameIdx, posIdx, siteIdx } = detectColumns(rawRows[0]);
+  // Scan top rows to locate the actual header row (handles title banner rows above headers)
+  let headerRowIndex = 0;
+  let detected = detectColumns(rawRows[0].map(cellText));
+  for (let i = 0; i < Math.min(rawRows.length, 10); i++) {
+    const cand = detectColumns(rawRows[i].map(cellText));
+    if (cand.iqamaIdx !== -1 && cand.nameIdx !== -1) {
+      headerRowIndex = i;
+      detected = cand;
+      break;
+    }
+  }
+
+  const {
+    iqamaIdx,
+    nameIdx,
+    posIdx,
+    siteIdx,
+    nationalityIdx,
+    projectNoIdx,
+    serialIdx,
+    staffGroupIdx,
+    contractEndIdx,
+    contractStatusIdx,
+  } = detected;
+
   if (iqamaIdx === -1 || nameIdx === -1) {
     throw new Error(
       "Could not detect Iqama and Name columns. Include headers like 'Iqama No.', 'Name', and 'Position'.",
     );
   }
 
+  const headers = rawRows[headerRowIndex].map(cellText);
+  const knownIndices = new Set(
+    [
+      iqamaIdx,
+      nameIdx,
+      posIdx,
+      siteIdx,
+      nationalityIdx,
+      projectNoIdx,
+      serialIdx,
+      staffGroupIdx,
+      contractEndIdx,
+      contractStatusIdx,
+    ].filter((i) => i >= 0),
+  );
+
+  let currentSectionGroup = "";
   const byIqama = new Map<string, AssetEmployee>();
-  for (let i = 1; i < rawRows.length; i++) {
+
+  for (let i = headerRowIndex + 1; i < rawRows.length; i++) {
     const r = rawRows[i];
-    const iqama_number = (r[iqamaIdx] || "").trim();
-    const full_name = (r[nameIdx] || "").trim();
-    const position = posIdx >= 0 ? (r[posIdx] || "").trim() : "";
-    const site = siteIdx >= 0 ? (r[siteIdx] || "").trim() : "";
-    if (!iqama_number || !full_name) continue;
-    byIqama.set(iqama_number, { iqama_number, full_name, position, site });
+    const iqamaRaw = cellText(r[iqamaIdx]);
+    const nameRaw = cellText(r[nameIdx]);
+
+    // Detect merged section banner rows (e.g. "ADVACON STAFF", "ADVACON - SAUDI STAFF")
+    const nonEmptyCells = r.map(cellText).filter(Boolean);
+    const uniqueNonEmpty = new Set(nonEmptyCells);
+    if (uniqueNonEmpty.size === 1 && !/^\d{6,}$/.test(iqamaRaw)) {
+      currentSectionGroup = nonEmptyCells[0].replace(/\s+/g, " ").trim();
+      continue;
+    }
+
+    if (!iqamaRaw || !nameRaw || !/\d/.test(iqamaRaw)) continue;
+
+    const position = posIdx >= 0 ? cellText(r[posIdx]) : "";
+    const site = siteIdx >= 0 ? cellText(r[siteIdx]) : "";
+    const nationality = nationalityIdx >= 0 ? cellText(r[nationalityIdx]) : "";
+    const project_no = projectNoIdx >= 0 ? cellText(r[projectNoIdx]) : "";
+    const serial_no = serialIdx >= 0 ? cellText(r[serialIdx]) : "";
+    const staff_group =
+      (staffGroupIdx >= 0 ? cellText(r[staffGroupIdx]) : "") ||
+      currentSectionGroup;
+    const parsedEnd =
+      contractEndIdx >= 0
+        ? parseContractEndCell(r[contractEndIdx])
+        : { contract_end_date: "", contract_status: "" };
+    const explicitStatus =
+      contractStatusIdx >= 0 ? cellText(r[contractStatusIdx]) : "";
+    const contract_status = explicitStatus || parsedEnd.contract_status;
+
+    const extra: Record<string, string> = {};
+    for (let c = 0; c < headers.length; c++) {
+      if (knownIndices.has(c) || !headers[c]) continue;
+      const val = cellText(r[c]);
+      if (val) extra[headers[c]] = val;
+    }
+
+    byIqama.set(iqamaRaw, {
+      iqama_number: iqamaRaw,
+      full_name: nameRaw,
+      position,
+      site,
+      nationality,
+      project_no,
+      serial_no,
+      staff_group,
+      contract_end_date: parsedEnd.contract_end_date,
+      contract_status,
+      extra_data: Object.keys(extra).length ? JSON.stringify(extra) : "{}",
+    });
   }
 
   const list = Array.from(byIqama.values());
@@ -124,13 +348,27 @@ export default function HrDirectory({
     full_name: "",
     position: "",
     site: "",
+    nationality: "",
+    project_no: "",
+    contract_end_date: "",
   });
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return employees;
     return employees.filter((e) =>
-      [e.iqama_number, e.full_name, e.position, e.site]
+      [
+        e.iqama_number,
+        e.full_name,
+        e.position,
+        e.site,
+        e.nationality,
+        e.project_no,
+        e.staff_group,
+        e.contract_end_date,
+        e.contract_status,
+        formatDisplayDate(e.contract_end_date || ""),
+      ]
         .join(" ")
         .toLowerCase()
         .includes(q),
@@ -176,7 +414,15 @@ export default function HrDirectory({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to save employee.");
       onImported(data.employees || []);
-      setNewEmp({ iqama_number: "", full_name: "", position: "", site: "" });
+      setNewEmp({
+        iqama_number: "",
+        full_name: "",
+        position: "",
+        site: "",
+        nationality: "",
+        project_no: "",
+        contract_end_date: "",
+      });
       onToast("ok", `Saved ${newEmp.full_name} (${newEmp.iqama_number}).`);
     } catch (err) {
       onToast("err", (err as Error).message);
@@ -210,8 +456,12 @@ export default function HrDirectory({
     sheet.columns = [
       { header: "Iqama No.", key: "iqama_number", width: 20 },
       { header: "Full Name", key: "full_name", width: 28 },
-      { header: "Position", key: "position", width: 26 },
-      { header: "Site", key: "site", width: 22 },
+      { header: "Position", key: "position", width: 24 },
+      { header: "Site", key: "site", width: 20 },
+      { header: "Nationality", key: "nationality", width: 16 },
+      { header: "Project No.", key: "project_no", width: 14 },
+      { header: "Staff Group", key: "staff_group", width: 22 },
+      { header: "Contract End Date", key: "contract_end_date", width: 20 },
     ];
     const headerRow = sheet.getRow(1);
     headerRow.eachCell((cell) => {
@@ -228,13 +478,21 @@ export default function HrDirectory({
       iqama_number: "2534580283",
       full_name: "Engr. Ahmad Masoud",
       position: "Project Engineer",
-      site: "ADVACON Office",
+      site: "ADVACON Al-Ula",
+      nationality: "Jordanian",
+      project_no: "324",
+      staff_group: "ADVACON STAFF",
+      contract_end_date: "31-DEC-2027",
     });
     sheet.addRow({
       iqama_number: "2612874707",
       full_name: "Abdul Rehman Ejaz",
-      position: "Operations Coordinator",
-      site: "ADVACON Office",
+      position: "Document Controller",
+      site: "ADVACON Al-Ula",
+      nationality: "Pakistan",
+      project_no: "382",
+      staff_group: "ADVACON STAFF",
+      contract_end_date: "07-SEP-2028",
     });
     const buf = await wb.xlsx.writeBuffer();
     const blob = new Blob([buf], {
@@ -256,8 +514,9 @@ export default function HrDirectory({
         <div>
           <h1>HR Directory</h1>
           <p>
-            {employees.length} employees loaded — typing an Iqama No. when
-            assigning an asset automatically fills Name and Position.
+            {employees.length} employees loaded — powers Iqama auto-fill across
+            Assets, Fleet, and Vacation Forms (including active Contract End
+            Dates).
           </p>
         </div>
         {isAdmin && (
@@ -353,10 +612,45 @@ export default function HrDirectory({
               Site (optional)
               <input
                 type="text"
-                placeholder="e.g. ADVACON Office"
+                placeholder="e.g. ADVACON Al-Ula"
                 value={newEmp.site}
                 onChange={(e) =>
                   setNewEmp((p) => ({ ...p, site: e.target.value }))
+                }
+              />
+            </label>
+            <label style={{ marginBottom: 0 }}>
+              Nationality
+              <input
+                type="text"
+                placeholder="e.g. Saudi, Jordanian"
+                value={newEmp.nationality}
+                onChange={(e) =>
+                  setNewEmp((p) => ({ ...p, nationality: e.target.value }))
+                }
+              />
+            </label>
+            <label style={{ marginBottom: 0 }}>
+              Project No.
+              <input
+                type="text"
+                placeholder="e.g. 382, 324"
+                value={newEmp.project_no}
+                onChange={(e) =>
+                  setNewEmp((p) => ({ ...p, project_no: e.target.value }))
+                }
+              />
+            </label>
+            <label style={{ marginBottom: 0 }}>
+              Contract End Date
+              <input
+                type="date"
+                value={newEmp.contract_end_date}
+                onChange={(e) =>
+                  setNewEmp((p) => ({
+                    ...p,
+                    contract_end_date: e.target.value,
+                  }))
                 }
               />
             </label>
@@ -388,43 +682,91 @@ export default function HrDirectory({
           </div>
         ) : (
           <div className="ast-table-wrap">
-            <table className="ast-table" style={{ minWidth: 640 }}>
+            <table className="ast-table" style={{ minWidth: 900 }}>
               <thead>
                 <tr>
                   <th>Iqama No.</th>
                   <th>Employee Name</th>
                   <th>Position</th>
+                  <th>Nationality</th>
+                  <th>Project</th>
                   <th>Site</th>
+                  <th>Contract End Date</th>
                   {isAdmin && <th>Actions</th>}
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((emp) => (
-                  <tr key={emp.iqama_number}>
-                    <td className="ast-mono">{emp.iqama_number}</td>
-                    <td style={{ fontWeight: 600 }}>{emp.full_name}</td>
-                    <td>{emp.position || "—"}</td>
-                    <td>{emp.site || "—"}</td>
-                    {isAdmin && (
-                      <td>
-                        <button
-                          type="button"
-                          className="btn btn-secondary"
-                          style={{
-                            minHeight: 32,
-                            padding: "5px 10px",
-                            fontSize: 12,
-                            color: "#b91c1c",
-                          }}
-                          disabled={busy}
-                          onClick={() => handleDelete(emp.iqama_number)}
-                        >
-                          <Trash2 size={13} /> Remove
-                        </button>
+                {filtered.map((emp) => {
+                  const formattedEnd = emp.contract_end_date
+                    ? formatDisplayDate(emp.contract_end_date)
+                    : "";
+                  const expired = emp.contract_end_date
+                    ? isDateExpired(emp.contract_end_date)
+                    : false;
+                  const statusNote = (emp.contract_status || "").trim();
+                  return (
+                    <tr key={emp.iqama_number}>
+                      <td className="ast-mono">{emp.iqama_number}</td>
+                      <td style={{ fontWeight: 600 }}>
+                        {emp.full_name}
+                        {emp.staff_group && (
+                          <div style={{ fontSize: 11, color: "#64748b", fontWeight: 500 }}>
+                            {emp.staff_group}
+                          </div>
+                        )}
                       </td>
-                    )}
-                  </tr>
-                ))}
+                      <td>{emp.position || "—"}</td>
+                      <td>{emp.nationality || "—"}</td>
+                      <td>{emp.project_no || "—"}</td>
+                      <td>{emp.site || "—"}</td>
+                      <td style={{ whiteSpace: "nowrap" }}>
+                        {formattedEnd ? (
+                          <span
+                            style={{
+                              fontWeight: 600,
+                              color: expired ? "#b91c1c" : "#064885",
+                            }}
+                          >
+                            {formattedEnd}
+                            {expired ? " (Expired)" : ""}
+                          </span>
+                        ) : statusNote ? (
+                          <span
+                            dir="rtl"
+                            style={{
+                              fontWeight: 600,
+                              color: statusNote.includes("انهاء")
+                                ? "#b91c1c"
+                                : "#0f766e",
+                            }}
+                          >
+                            {statusNote}
+                          </span>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                      {isAdmin && (
+                        <td>
+                          <button
+                            type="button"
+                            className="btn btn-secondary"
+                            style={{
+                              minHeight: 32,
+                              padding: "5px 10px",
+                              fontSize: 12,
+                              color: "#b91c1c",
+                            }}
+                            disabled={busy}
+                            onClick={() => handleDelete(emp.iqama_number)}
+                          >
+                            <Trash2 size={13} /> Remove
+                          </button>
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

@@ -122,6 +122,24 @@ async function ensureHrAffairsSchema(db: D1Database) {
     }
   }
 
+  for (const colDef of [
+    "contract_end_date TEXT NOT NULL DEFAULT ''",
+    "nationality TEXT NOT NULL DEFAULT ''",
+    "project_no TEXT NOT NULL DEFAULT ''",
+    "staff_group TEXT NOT NULL DEFAULT ''",
+    "serial_no TEXT NOT NULL DEFAULT ''",
+    "contract_status TEXT NOT NULL DEFAULT ''",
+    "extra_data TEXT NOT NULL DEFAULT '{}'",
+  ]) {
+    try {
+      await db
+        .prepare(`ALTER TABLE assets_employees ADD COLUMN ${colDef}`)
+        .run();
+    } catch {
+      // Table may not exist yet or column already exists
+    }
+  }
+
   schemaReady = true;
 }
 
@@ -671,7 +689,9 @@ export async function listDirectoryEmployees(
   try {
     const res = await db
       .prepare(
-        `SELECT iqama_number, full_name, position, site FROM assets_employees ORDER BY full_name ASC`,
+        `SELECT iqama_number, full_name, position, site, contract_end_date,
+                contract_status, nationality, project_no, staff_group
+         FROM assets_employees ORDER BY full_name ASC`,
       )
       .all<Record<string, unknown>>();
     for (const r of res.results || []) {
@@ -684,6 +704,11 @@ export async function listDirectoryEmployees(
         full_name: name,
         position: String(r.position ?? "").trim(),
         site: String(r.site ?? "").trim(),
+        contract_end_date: String(r.contract_end_date ?? "").trim(),
+        contract_status: String(r.contract_status ?? "").trim(),
+        nationality: String(r.nationality ?? "").trim(),
+        project_no: String(r.project_no ?? "").trim(),
+        staff_group: String(r.staff_group ?? "").trim(),
         source: "directory",
       });
     }
@@ -712,6 +737,7 @@ export async function listDirectoryEmployees(
           full_name: name,
           position: String(r.position ?? "").trim(),
           site: String(r.project_name ?? "").trim(),
+          contract_end_date: "",
           source: "workforce",
         });
       }
