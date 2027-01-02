@@ -13,6 +13,7 @@ export const LEAVE_TYPE_IDS = [
   "vacation_without_pay",
   "sick_with_pay",
   "personal",
+  "annual",
   "business",
   "other",
 ] as const;
@@ -40,6 +41,7 @@ export const LEAVE_TYPE_OPTIONS: ReadonlyArray<{
   },
   { id: "sick_with_pay", en: "Sick leave with pay", ar: "مرضية", col: 2 },
   { id: "personal", en: "Personal", ar: "شخصية", col: 2 },
+  { id: "annual", en: "Annual Leave", ar: "سنوية", col: 2 },
   { id: "business", en: "Business", ar: "عمل", col: 2 },
   { id: "other", en: "Other (specify type)", ar: "أخرى", col: 3 },
 ];
