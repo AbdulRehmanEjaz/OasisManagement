@@ -15,7 +15,7 @@ export function reportingRange(filter:ReportingFilter,today=saudiDate()){
  else if(filter.mode==='monthly'){const month=PROJECT.months.find(m=>m.id===filter.month)||PROJECT.months.find(m=>m.id===projectDate(today).slice(0,7))!;start=month.start;end=month.end;}
  else if(filter.mode==='project'){start=PROJECT.start;end=PROJECT.end;}
  else {start=filter.start||PROJECT.start;end=filter.end||projectDate(today);}
- if(!validDate(start)||!validDate(end)||start<PROJECT.start||end>PROJECT.end||start>end)throw new Error('Choose a valid date range within 01 Oct–31 Dec 2026.');
+ if(!validDate(start)||!validDate(end)||start<PROJECT.start||end>PROJECT.end||start>end)throw new Error('Choose a valid date range within 01 Oct 2026–31 Jan 2027.');
  return {start,end,cutoff:[end,today,PROJECT.end].sort()[0]};
 }
 export function uniqueProjectReports(reports:DailyKpiReport[]){

@@ -1,13 +1,14 @@
 export const PROJECT = {
- id: "advacon-2026-q4", name: "ADVACON KPI & Project Progress", start: "2026-10-01", end: "2026-12-31", timezone: "Asia/Riyadh",
+ id: "advacon-2026-q4", name: "ADVACON KPI & Project Progress", start: "2026-10-01", end: "2027-01-31", timezone: "Asia/Riyadh",
  weeklyIrrigationTarget: 64000,
  targets: { irrigation: 832000, pruning: 16000, compost: 16000, treeBase: 16000, waste: 350 },
  weeks: [
   ["2026-10-01","2026-10-09"],["2026-10-10","2026-10-16"],["2026-10-17","2026-10-23"],["2026-10-24","2026-10-30"],
   ["2026-10-31","2026-11-06"],["2026-11-07","2026-11-13"],["2026-11-14","2026-11-20"],["2026-11-21","2026-11-27"],
-  ["2026-11-28","2026-12-04"],["2026-12-05","2026-12-11"],["2026-12-12","2026-12-18"],["2026-12-19","2026-12-25"],["2026-12-26","2026-12-31"],
+  ["2026-11-28","2026-12-04"],["2026-12-05","2026-12-11"],["2026-12-12","2026-12-18"],["2026-12-19","2026-12-25"],["2026-12-26","2027-01-01"],
+  ["2027-01-02","2027-01-08"],["2027-01-09","2027-01-15"],["2027-01-16","2027-01-22"],["2027-01-23","2027-01-29"],["2027-01-30","2027-01-31"],
  ].map(([start,end],index)=>({id:`W${String(index+1).padStart(2,'0')}`,index,start,end})),
- months: [{id:"2026-10",label:"October 2026",start:"2026-10-01",end:"2026-10-31"},{id:"2026-11",label:"November 2026",start:"2026-11-01",end:"2026-11-30"},{id:"2026-12",label:"December 2026",start:"2026-12-01",end:"2026-12-31"}],
+ months: [{id:"2026-10",label:"October 2026",start:"2026-10-01",end:"2026-10-31"},{id:"2026-11",label:"November 2026",start:"2026-11-01",end:"2026-11-30"},{id:"2026-12",label:"December 2026",start:"2026-12-01",end:"2026-12-31"},{id:"2027-01",label:"January 2027",start:"2027-01-01",end:"2027-01-31"}],
 } as const;
 export const ACTIVITY_FIELDS = [
  {key:"foremen",label:"Number of Foremen",section:"Manpower",unit:"people",integer:true},

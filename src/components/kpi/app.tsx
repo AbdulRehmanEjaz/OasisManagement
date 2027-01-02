@@ -71,7 +71,7 @@ export default function KpiApp({profile}:{profile:Profile}){
      <h1>{view==='dashboard'?'Farm KPIs · Command Center':view==='reports'?'Daily Activity Reports':view==='users'?'KPI Users & PINs':'Form Settings'}</h1>
      <span className="lg-live-tag">LIVE · 2.0</span>
     </div>
-    <p className="lg-page-subtitle">{dateLabel(PROJECT.start)} – {dateLabel(PROJECT.end)} · {PROJECT.timezone} · 13 reporting weeks</p>
+    <p className="lg-page-subtitle">{dateLabel(PROJECT.start)} – {dateLabel(PROJECT.end)} · {PROJECT.timezone} · {PROJECT.weeks.length} reporting weeks</p>
    </div>
    <div className="lg-page-actions">
     <button type="button" className="lg-btn-glass" onClick={()=>void load()}><RefreshCw size={14}/>Refresh</button>
